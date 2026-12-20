@@ -82,7 +82,8 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         if self.selection:
             kind, value = self.selection
             valid = (any(part.id == value for part in self.board.parts) if kind == "part" else
-                     value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes, "silk": self.board.silk}[kind])
+                     value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes,
+                               "silk": self.board.silk, "graphic": self.board.graphics}[kind])
             if not valid:
                 self.selection = None
         self.multi_parts = {pid for pid in self.multi_parts if any(p.id == pid for p in self.board.parts)}
@@ -168,6 +169,13 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
             for pad in part.footprint.pads:
                 if pad_distance(part, pad, point) <= .3:
                     return part
+        return None
+
+    def graphic_at(self, point):
+        side = self.layer.replace("Cu", "SilkS")
+        for g in reversed(self.board.graphics):
+            if g.layer == side and g.x - 0.5 <= point[0] <= g.x + g.width + 0.5 and g.y - 0.5 <= point[1] <= g.y + g.height + 0.5:
+                return g
         return None
 
     def silk_at(self, point):
@@ -285,4 +293,8 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
             items = list(self.board.silk)
             items.remove(value)
             self.editor.commit(replace(self.board, silk=tuple(items)), "Silkscreen metnini kaldır")
+        elif kind == "graphic":
+            items = list(self.board.graphics)
+            items.remove(value)
+            self.editor.commit(replace(self.board, graphics=tuple(items)), "Silkscreen grafiğini kaldır")
 

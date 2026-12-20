@@ -138,6 +138,18 @@ class PcbRenderMixin:
             painter.setPen(SELECTED if self.selection == ("silk", text) else SILK)
             painter.drawText(QPointF(0., 0.), text.text)
             painter.restore()
+        for g in board.graphics:
+            if g.layer != side:
+                continue
+            sel = self.selection == ("graphic", g)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(SELECTED if sel else SILK)
+            for rx, ry, rw, rh in g.rects:
+                painter.drawRect(QRectF(g.x + rx, g.y + ry, rw, rh))
+            if sel:
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(SELECTED, 0.18, Qt.PenStyle.DashLine))
+                painter.drawRect(QRectF(g.x, g.y, g.width, g.height))
 
     def draw_grid(self, painter, bounds):
         if bounds.isEmpty():

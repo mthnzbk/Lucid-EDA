@@ -11,12 +11,13 @@ from . import model
 from .autorouter import autoroute, copper_rules, default_priorities, hard_violations, keeps_connections, reroute, rip_up_automatic
 from .editor_helpers import (
     ACTIVE_LAYER, DRC_FILTERS, MODE_HINTS, ROUTER, BoardEdit, choose_reroute_nets_dialog,
-    edit_route_priorities_dialog, filter_drc_issues, qpoint, suggested_nets_for_selection,
+    edit_route_priorities_dialog, filter_drc_issues, qpoint, suggested_nets_for_selection, toggled_copper_lock,
 )
 from .model import Board, PadRef, Track, Via, check_board, clear_automatic_copper_at_part, copper_layers, pad_position, validate_board
 from .pad_dialog import run_pad_edit_dialog
 from .pcb_layers import DEFAULT_LAYER_VIS, LayerVisibilityPanel
 from .pcb_tools import PcbPartToolsPanel, align_pcb_parts, swap_part_footprint, toggle_gnd_pour
+from .silk_import import run_add_silk_text, run_import_silk_image
 from .view import PcbView
 
 class PcbEditor(QWidget):
@@ -174,18 +175,17 @@ class PcbEditor(QWidget):
         self.hole_shape = QComboBox()
         self.hole_shape.addItem("Yuvarlak", False)
         self.hole_shape.addItem("Oval yuva", True)
-        self.hole_diameter = self.spin(.1, 100, 3.2, .1)
-        self.slot_length = self.spin(.1, 100, 5., .1)
+        self.hole_diameter, self.slot_length = self.spin(.1, 100, 3.2, .1), self.spin(.1, 100, 5., .1)
         self.slot_angle = QComboBox()
-        for degrees in (0, 90):
-            self.slot_angle.addItem(f"{degrees}°", degrees)
+        self.slot_angle.addItem("0°", 0)
+        self.slot_angle.addItem("90°", 90)
         for label, w in (("Delik biçimi", self.hole_shape), ("Çap", self.hole_diameter),
                          ("Yuva boyu", self.slot_length), ("Yuva açısı", self.slot_angle)):
             hole_form.addRow(label, w)
-        self.hole_shape.currentIndexChanged.connect(self.update_hole_settings)
-        self.hole_diameter.valueChanged.connect(self.update_hole_settings)
-        self.slot_length.valueChanged.connect(lambda _: self.view.viewport().update())
-        self.slot_angle.currentIndexChanged.connect(lambda _: self.view.viewport().update())
+        for sig in (self.hole_shape.currentIndexChanged, self.hole_diameter.valueChanged):
+            sig.connect(self.update_hole_settings)
+        for sig in (self.slot_length.valueChanged, self.slot_angle.currentIndexChanged):
+            sig.connect(lambda _: self.view.viewport().update())
         self.update_hole_settings()
         self.hole_settings.hide()
         layout.addWidget(self.hole_settings)
@@ -261,19 +261,14 @@ class PcbEditor(QWidget):
             self.view.viewport().update()
 
     def toggle_copper_lock(self):
-        selected = self.view.selection
-        if selected is None or selected[0] not in ("track", "via"):
+        if not (res := toggled_copper_lock(self.board, self.view.selection)):
             self.hint("Önce bir yol veya via seçin.")
             return
-        kind, item = selected
-        field = "tracks" if kind == "track" else "vias"
-        items = list(getattr(self.board, field))
-        index = items.index(item)
-        items[index] = replace(item, locked=not item.locked)
-        if self.commit(replace(self.board, **{field: tuple(items)}), "Bakır kilidini değiştir"):
-            self.view.selection = kind, items[index]
+        updated, kind, item = res
+        if self.commit(updated, "Bakır kilidini değiştir"):
+            self.view.selection = kind, item
             self.view.viewport().update()
-            self.hint("Seçili bakır kilitlendi." if items[index].locked else "Seçili bakırın kilidi açıldı.")
+            self.hint("Seçili bakır kilitlendi." if item.locked else "Seçili bakırın kilidi açıldı.")
 
     def layer_selected(self, _index):
         if self.view.route is not None:
@@ -474,15 +469,15 @@ class PcbEditor(QWidget):
                 self.footprint_changed.emit(part.id, fp_key)
 
     def align_selected_parts(self, mode):
-        updated = align_pcb_parts(self.board, self.view.multi_parts, mode)
-        self.commit(updated, "Bileşenleri hizala")
+        self.commit(align_pcb_parts(self.board, self.view.multi_parts, mode), "Bileşenleri hizala")
 
     def toggle_quick_gnd_pour(self):
         updated, added = toggle_gnd_pour(self.board, self.layer.currentData())
         self.commit(updated, "Hızlı GND bakır dökümü ekle" if added else "Hızlı GND bakır dökümünü kaldır")
 
-    def edit_selected_pad(self, part=None, pad=None):
-        run_pad_edit_dialog(self, part, pad)
+    def edit_selected_pad(self, part=None, pad=None): run_pad_edit_dialog(self, part, pad)
+    def add_silk_text(self): run_add_silk_text(self)
+    def import_silk_image(self): run_import_silk_image(self)
 
     def refresh_violations(self, *_):
         self.violations.clear()

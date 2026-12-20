@@ -135,6 +135,15 @@ class PcbPartToolsPanel(QWidget):
         self.gnd_pour_btn = QPushButton("Hızlı GND bakır dökümü (F.Cu/B.Cu)")
         self.gnd_pour_btn.clicked.connect(self.editor.toggle_quick_gnd_pour)
         layout.addWidget(self.gnd_pour_btn)
+
+        silk_row = QHBoxLayout()
+        text_btn = QPushButton("Yazı [T]")
+        text_btn.clicked.connect(self.editor.add_silk_text)
+        img_btn = QPushButton("SVG/PNG…")
+        img_btn.clicked.connect(self.editor.import_silk_image)
+        silk_row.addWidget(text_btn)
+        silk_row.addWidget(img_btn)
+        layout.addLayout(silk_row)
         self.refresh(None, ())
 
     def refresh(self, part, multi_ids):

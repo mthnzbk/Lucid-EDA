@@ -131,6 +131,17 @@ class SilkText:
 
 
 @dataclass(frozen=True)
+class SilkGraphic:
+    name: str
+    x: float
+    y: float
+    width: float
+    height: float
+    layer: str = "F.SilkS"
+    rects: tuple[tuple[float, float, float, float], ...] = ()
+
+
+@dataclass(frozen=True)
 class NetRule:
     net: str
     width: float = .3
@@ -164,6 +175,7 @@ class Board:
     route_priorities: tuple[str, ...] | None = None
     layer_count: int = 2
     differential_pairs: tuple[DifferentialPair, ...] = ()
+    graphics: tuple[SilkGraphic, ...] = ()
 
 
 def copper_layers(board=None):
@@ -331,7 +343,7 @@ def validate_board(board: Board) -> None:
     if not _dimensions(board.width, board.height, minimum=1):
         raise ValueError("Kart ölçüleri 1 ile 9999 mm arasında olmalı.")
     if (len(board.parts) > 2000 or len(board.vias) > 10000 or len(board.nets) > 10000 or len(board.holes) > 10000
-            or len(board.pours) > 64 or len(board.silk) > 1000 or len(board.keepouts) > 64):
+            or len(board.pours) > 64 or len(board.silk) > 1000 or len(board.keepouts) > 64 or len(board.graphics) > 64):
         raise ValueError("Baskı devre öğe sayısı izin verilen sınırı aşıyor.")
     if board.outline and (not _valid_polygon(board.outline)
                           or any(not (0 <= x <= board.width and 0 <= y <= board.height) for x, y in board.outline)):
@@ -398,6 +410,10 @@ def validate_board(board: Board) -> None:
                 or not _coordinates(label.x, label.y) or not _dimensions(label.size, minimum=.2)
                 or not _angle(label.rotation) or label.layer not in SILK_LAYERS):
             raise ValueError("Geçersiz baskı yazısı.")
+    for graphic in board.graphics:
+        if (not _label(graphic.name) or not _coordinates(graphic.x, graphic.y)
+                or not _dimensions(graphic.width, graphic.height, minimum=.1) or graphic.layer not in SILK_LAYERS):
+            raise ValueError("Geçersiz baskı grafiği.")
     matching_rules = set()
     for rule in board.net_rules:
         pattern = rule.net == "*" or (rule.net.endswith("*") and "*" not in rule.net[:-1]
@@ -457,6 +473,8 @@ def load_board(payload: bytes) -> Board:
             "manufacturing": ManufacturingRules(**data.get("manufacturing", {})),
             "route_priorities": tuple(data["route_priorities"]) if "route_priorities" in data else None,
             "differential_pairs": tuple(DifferentialPair(**pair) for pair in data.get("differential_pairs", ())),
+            "graphics": tuple(SilkGraphic(**{**g, "rects": tuple(tuple(r) for r in g.get("rects", ()))})
+                              for g in data.get("graphics", ())),
         })
         validate_board(board)
         return board

@@ -9,7 +9,7 @@ from ..pcb import model as pcb_model
 from .geometry import (
     BOARD_THICKNESS, BOTTOM_COPPER, COMPONENT_EDGE, DEFAULT_ORIENTATION, DRILL, OUTLINE, PAD_EDGE,
     TOP_COPPER, Face, Projection, board_geometry, board_outline, circle_points, component_color,
-    extruded_faces, model_faces, mounting_geometry, pad_geometry, paint_face, paint_silk, paint_track,
+    extruded_faces, model_faces, mounting_geometry, pad_geometry, paint_face, paint_silk, paint_silk_graphics, paint_track,
     part_faces, projected_path, rectangle, span_geometry,
 )
 from .mesh import ModelAlignment
@@ -188,6 +188,7 @@ class _BoardCanvas(QWidget):
         painter.save()
         painter.setClipPath(face_path.subtracted(openings))
         paint_silk(painter, view, board.silk, z, top)
+        paint_silk_graphics(painter, view, board.graphics, z, top)
         painter.restore()
 
         parts = []

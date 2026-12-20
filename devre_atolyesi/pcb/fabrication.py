@@ -167,6 +167,12 @@ def _silk_contours(board, layer, holes):
         for (x, y), size in _silk_pixels(label):
             px, py, side = x * _GEOMETRY_SCALE, y * _GEOMETRY_SCALE, size * _GEOMETRY_SCALE
             area.addRect(px - side / 2, py - side / 2, side, side)
+    for graphic in board.graphics:
+        if graphic.layer != layer:
+            continue
+        for rx, ry, rw, rh in graphic.rects:
+            area.addRect((graphic.x + rx) * _GEOMETRY_SCALE, (graphic.y + ry) * _GEOMETRY_SCALE,
+                         rw * _GEOMETRY_SCALE, rh * _GEOMETRY_SCALE)
     if area.isEmpty():
         return ()
     edge = _polygon_path(board_outline(board))

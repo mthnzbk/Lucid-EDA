@@ -320,3 +320,18 @@ def mounting_geometry(board, models):
 from .parts3d import component_color, part_faces  # noqa: E402, F401
 
 
+def paint_silk_graphics(painter, view, graphics, z, top):
+    side = "F.SilkS" if top else "B.SilkS"
+    painter.save()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor("#d9e8dc"))
+    for g in graphics:
+        if g.layer != side:
+            continue
+        for rx, ry, rw, rh in g.rects:
+            pts = ((g.x + rx, g.y + ry, z), (g.x + rx + rw, g.y + ry, z),
+                   (g.x + rx + rw, g.y + ry + rh, z), (g.x + rx, g.y + ry + rh, z))
+            painter.drawPolygon(view.polygon(pts))
+    painter.restore()
+
+

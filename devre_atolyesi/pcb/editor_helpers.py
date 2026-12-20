@@ -59,6 +59,17 @@ def suggested_nets_for_selection(board, selection, part):
     if part:
         nets.update(net.name for net in board.nets if any(pad.part == part.id for pad in net.pads))
     return nets
+
+
+def toggled_copper_lock(board, selection):
+    if selection is None or selection[0] not in ("track", "via"):
+        return None
+    kind, item = selection
+    field = "tracks" if kind == "track" else "vias"
+    items = list(getattr(board, field))
+    idx = items.index(item)
+    items[idx] = replace(item, locked=not item.locked)
+    return replace(board, **{field: tuple(items)}), kind, items[idx]
 SURROUND = QColor("#232d35")
 BOARD = QColor("#2a4844")
 DRILL = QColor("#162b29")
