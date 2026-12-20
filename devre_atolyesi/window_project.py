@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, QTimer
@@ -105,7 +106,50 @@ class WindowProjectMixin:
             QMessageBox.warning(self, "Proje açılamadı", str(error))
             return False
         self.install_project(project, project_file.native_path(path).stem, path)
+        self.record_recent_project(path)
         return True
+
+    def _recent_file(self):
+        return self.data_folder / "son_projeler.json"
+
+    def load_recent_projects(self):
+        try:
+            data = json.loads(self._recent_file().read_text(encoding="utf-8"))
+            return [str(p) for p in data if isinstance(p, str)][:8]
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def record_recent_project(self, path: Path):
+        target = str(project_file.native_path(path))
+        items = [p for p in self.load_recent_projects() if p != target]
+        items.insert(0, target)
+        try:
+            self._recent_file().parent.mkdir(parents=True, exist_ok=True)
+            self._recent_file().write_text(json.dumps(items[:8], ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            pass
+        self.refresh_recent_menu()
+
+    def refresh_recent_menu(self):
+        if not hasattr(self, "recent_menu"):
+            return
+        self.recent_menu.clear()
+        items = [p for p in self.load_recent_projects() if Path(p).is_file()]
+        if not items:
+            empty = self.recent_menu.addAction("(Henüz proje yok)")
+            empty.setEnabled(False)
+            return
+        for item in items:
+            p = Path(item)
+            self.recent_menu.addAction(p.name, lambda _=False, target=p: self.open_recent_project(target))
+
+    def open_recent_project(self, path: Path):
+        if self.confirm_discard():
+            self.open_path(path)
+
+    def open_help(self, topic: str = ""):
+        from .help_dialog import HelpDialog
+        HelpDialog(self, initial_topic=topic).exec()
 
     def save(self):
         if self.path is None or self.path.suffix.lower() != project_file.EXTENSION:
@@ -139,6 +183,7 @@ class WindowProjectMixin:
         for scene in self.sheet_scenes.values():
             scene.history.setClean()
         self.clear_recovery()
+        self.record_recent_project(path)
         self.refresh()
         self.statusBar().showMessage("Proje kaydedildi.", 3500)
         return True

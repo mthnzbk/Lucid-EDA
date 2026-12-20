@@ -192,6 +192,8 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
             action.triggered.connect(callback)
             menu.addAction(action)
         menu.addSeparator()
+        self.recent_menu = menu.addMenu("Son açılan projeler")
+        self.refresh_recent_menu()
         examples = menu.addMenu("Örnek devreler")
         for title, build in EXAMPLES.items():
             examples.addAction(title, lambda checked=False, name=title, create=build: self.open_example(name, create))
@@ -234,6 +236,13 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         pcb_menu.addAction("Diferansiyel çift uzunluğunu eşle…", self.tune_differential_pair)
         pcb_menu.addAction("Üretim ZIP’i dışa aktar…", self.export_pcb)
         pcb_menu.addAction("Gerber ve delik önizlemesi…", self.open_cam_viewer)
+        help_menu = self.menuBar().addMenu("Yardım")
+        help_act = help_menu.addAction("Kılavuz ve Eğitimler", lambda: self.open_help())
+        help_act.setShortcut(QKeySequence.StandardKey.HelpContents)
+        help_menu.addAction("Klavye Kısayolları", lambda: self.open_help("Klavye Kısayolları"))
+        help_menu.addAction("Hakkında", lambda: QMessageBox.about(
+            self, "Devre Atölyesi", "PySide6 tabanlı Şema, Simülasyon, 2 Katmanlı PCB ve 3B Görünüm aracı.",
+        ))
         for key, callback in bindings:
             shortcut = QShortcut(QKeySequence(key), self.view)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
