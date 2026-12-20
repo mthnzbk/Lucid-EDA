@@ -94,6 +94,7 @@ class PcbEditor(QWidget):
             self.view.fit()
         self.view.centerOn(part.x, part.y)
         self.view.viewport().update()
+        self.part_tools.refresh(part, self.view.multi_parts)
         return True
 
     def focus_pad(self, part_id, pad_number):

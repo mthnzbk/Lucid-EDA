@@ -203,12 +203,13 @@ def apply_live_frame_to_scene(scene, frame):
     for wire, item in scene.connections.items():
         item.live_voltage = frame.wire_voltages.get(wire)
         item.update()
-    for ref, item in scene.components.items():
-        cur = frame.led_currents.get(ref, 0.0)
-        item.live_glow = min(1.0, cur / 0.015) if cur > 0.0005 else 0.0
-        item.live_lit = frame.display_lit.get(ref)
-        item.live_closed = frame.switch_states.get(ref)
-        item.update()
+    for item in scene.items():
+        if hasattr(item, "live_glow"):
+            cur = frame.led_currents.get(item.component.ref, 0.0)
+            item.live_glow = min(1.0, cur / 0.015) if cur > 0.0005 else 0.0
+            item.live_lit = frame.display_lit.get(item.component.ref)
+            item.live_closed = frame.switch_states.get(item.component.ref)
+            item.update()
     scene.op_badges = frame.node_badges
     scene.update()
 
@@ -218,10 +219,11 @@ def clear_live_sim_on_scene(scene):
     for item in scene.connections.values():
         item.live_voltage = None
         item.update()
-    for item in scene.components.values():
-        item.live_glow = 0.0
-        item.live_lit = None
-        item.live_closed = None
-        item.update()
+    for item in scene.items():
+        if hasattr(item, "live_glow"):
+            item.live_glow = 0.0
+            item.live_lit = None
+            item.live_closed = None
+            item.update()
     scene.op_badges = []
     scene.update()

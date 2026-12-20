@@ -14,6 +14,9 @@ Devre Atölyesi PCB editörü yalnızca **2 bakır katmanını** destekler: **Ü
 
 - **Seç** modunda parçaları, yolları, viaları, montaj deliklerini ve etkin katmandaki **silkscreen yazılarını** sürükleyin; `R` ile döndürün, `Delete` ile kaldırın.
 - **Çoklu Seçim ve Hizalama:** `Shift + Tık` ile birden fazla bileşen seçip sağ paneldeki **Sol / Sağ / Üst / Alt / Yatay / Dikey** düğmeleriyle hizalayın veya eşit aralıklı dağıtın.
+- **Aranabilir Kılıf Değiştirici ve Tekli Pad Düzenleme:** Sağ paneldeki **Kılıf ara…** kutusuyla kılıfları süzüp bileşen kılıfını değiştirebilir; **Pad şekli / kalınlığı düzenle…** düğmesiyle (veya bir pade çift tıklayarak) her padin biçimini (`rect`/`circle`/`oval`/`roundrect`), genişlik/yüksekliğini, delik çapını ve katmanını tek tek veya tüm padlere birden düzenleyebilirsiniz.
+- **Katman Görünürlüğü:** Sağ paneldeki **Katman** sekmesinden `F.Cu`, `B.Cu`, `F.SilkS`, `B.SilkS`, bakır dolgular, yasak bölgeler, pad numaraları ve bağlantı hatlarını ayrı ayrı açıp kapatabilirsiniz.
+- **Yazı (`T`) ve SVG/PNG Desen İçe Aktarma:** **Yazı [T]** ile karta silkscreen metni ekleyin; **SVG/PNG…** ile logo/desen içe aktarıp hem 2B/3B görünümde hem de Gerber baskı katmanında (`.gto`/`.gbo`) kullanın.
 - **Hızlı GND Bakır Dökümü:** Sağ paneldeki **Hızlı GND bakır dökümü (F.Cu/B.Cu)** düğmesi etkin bakır katmanına tam kart `GND` bakır dolgusu ekler veya kaldırır.
 - **Yol (`Y`):** Etkin katmanda (`F.Cu` / `B.Cu`) 45° veya 90° köşeli bakır yol çizin. Çizim sırasında **`V`** tuşuyla via koyup diğer bakır katmana geçin.
 - **Ölçü Cetveli (`M`):** Kart üzerinde iki noktaya tıklayarak uzaklığı (`mm`) ve `ΔX / ΔY` bileşenlerini ölçün; sağ tık ölçümü temizler.
@@ -24,6 +27,6 @@ Devre Atölyesi PCB editörü yalnızca **2 bakır katmanını** destekler: **Ü
 ## 3. Üretim Çıktısı (Gerber / Excellon) ve 3B Görünüm
 
 - **Baskı Devre → Üretim ZIP’i dışa aktar…** ile 2 katmanlı Gerber (`ust-bakir.gtl`, `alt-bakir.gbl`, maske, pasta, baskı, kart sınırı), Excellon delik (`.drl`), BOM ve dizgi CSV dosyalarını üretin; **Gerber ve delik önizlemesi…** ile kontrol edin.
-- **3B Görünüm** sekmesinde **Üst / Alt / Perspektif** açılarından kartı inceleyin; ESP32 RF kalkanı/anten, SOIC/TQFP/QFN bacakları ve Pin-1 işareti, SMD pasifler, TO-220 soğutucu, USB konnektörler ve WS2812B mercekleri otomatik modellenir. İsterseniz **PNG kaydet…** ile 3B görüntüyü dışa aktarın, parçalara **STL / OBJ / glTF / GLB** (veya opsiyonel STEP) 3B modeller atayıp **Montaj kontrolü** ile vida/standoff çakışmalarını denetleyin.
+- **3B Görünüm** sekmesinde **Üst / Alt / Perspektif** açılarından kartı inceleyin; **Maske** seçicisinden kartın lehim maskesi rengini (**Yeşil / Siyah / Mavi / Kırmızı / Beyaz**) değiştirin. ESP32 RF kalkanı/anten, SOIC/TQFP/QFN bacakları ve Pin-1 işareti, SMD pasifler, TO-220 soğutucu, USB konnektörler ve WS2812B mercekleri otomatik modellenir. İsterseniz **PNG kaydet…** ile 3B görüntüyü dışa aktarın, parçalara **STL / OBJ / glTF / GLB** (veya opsiyonel STEP) 3B modeller atayıp **Montaj kontrolü** ile vida/standoff çakışmalarını denetleyin.
 
 > **Sonraki adım:** [05 — Paketleme ve Windows Kurulumu](05-paketleme-ve-kurulum.md)

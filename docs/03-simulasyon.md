@@ -1,6 +1,11 @@
 # 03 — Devre Simülasyonu
 
-**Şema → Temel devre simülasyonu…** penceresinden analog, sayısal mantık, ekran ve Arduino Uno yazılımlarını simüle edebilirsiniz.
+**Devre Tasarımı** sekmesindeki canlı simülasyon çubuğundan (**▶ Oynat / ⏸ Duraklat / ⏭ Adım / ⏹ Durdur**) devreyi doğrudan şema üzerinde çalıştırabilir veya **Şema → Temel devre simülasyonu…** penceresinden osiloskop ve AC analizine geçebilirsiniz.
+
+## 0. Canlı Şema Simülasyonu (Proteus Tarzı)
+
+- **▶ Oynat / ⏸ Duraklat / ⏭ Adım / ⏹ Durdur:** Şema araç çubuğundan simülasyonu başlattığınızda kablolar canlı gerilim seviyesine göre renklendirilir (**kırmızı** ≥ 2,2 V, **mavi** ≤ 0,4 V, **turuncu** ara gerilim, **mor** negatif gerilim), LED'ler akım geçtiğinde parlar ve düğümlerde anlık gerilim etiketleri gösterilir.
+- **Canlı Anahtar ve Buton Kontrolü:** Simülasyon çalışırken şemadaki anahtarlara veya butonlara tıklayarak (`ON`/`OFF`) devrenin tepkisini anlık izleyebilirsiniz.
 
 ## 1. Analog Bileşen Değer Biçimleri
 
