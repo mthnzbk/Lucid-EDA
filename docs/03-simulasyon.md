@@ -11,9 +11,16 @@
 - **Potansiyometre / Trimpot:** Değer alanına toplam direnç ve isteğe bağlı yüzde sürgü konumu yazın (ör. `10 kΩ 30%`; yüzde verilmezse `%50` kullanılır).
 - **Op-amp (`opamp`, `opamp_a`, `opamp_b`):** Besleme rayları (`V+`, `V-`) arasında yumuşak doyumlu diferansiyel yükselteç olarak çözülür; geri besleme dirençleriyle eviren/evirmeyen yükselteç ve tampon kurulabilir.
 - **Doğrusal Regülatörler:** `LM7805` (5 V), `LM7809` (9 V), `LM7812` (12 V), `AMS1117-3.3` (3,3 V), `AMS1117-5.0` (5 V) ve ayarlı `LM317` (1,25 V referans) giriş gerilimi düşümü (dropout) dikkate alınarak simüle edilir.
-- **NE555 Zamanlayıcı:** `VCC`, `GND`, `TRIG`, `THRES`, `OUT`, `DISCH` (ve isteğe bağlı `CTRL`, `RESET`) pinleriyle astable ve monostable osilatör devrelerini çalıştırır.
+- **NE555 / NE556 Zamanlayıcılar:** `NE555` tekli ve `NE556` çiftli zamanlayıcı (`1..7, 14` ve `8..13, 7, 14`) astable ve monostable osilatör devrelerini çalıştırır.
+- **PC817 Optokuplör, TRIAC ve LM2596 Modülü:** `PC817` IR LED + fototransistör izolasyon katı, `TRIAC` (`MT1/MT2/G`) kapı tetiklemeli anahtarlama ve `LM2596 modül` (değerden hedef voltaj okunur) simüle edilir.
+- **74HC04 / 74HC08 / 74HC32 / 74HC86 Mantık Kapıları:** NOT, AND, OR ve XOR kapıları `74HC00`/`74HC14`/`74HC595` ile birlikte sayısal mantık motorunda çalışır.
 
-## 2. Çoklu İzli Osiloskop, İmleç Ölçümü ve CSV Dışa Aktarma
+## 2. DC Çalışma Noktası ve AC / Bode Analizi
+
+- **DC Çalışma Noktası Etiketleri:** **Şema → DC çalışma noktası etiketleri** seçeneğini açtığınızda her bağlı ağın DC gerilimi (`V`) doğrudan şema üzerinde etiket olarak gösterilir.
+- **AC / Bode Analizi:** Simülasyon penceresindeki **AC / Bode** sekmesinden başlangıç/bitiş frekansı (`Hz`) belirleyip **AC Çalıştır** düğmesine basarak logaritmik frekans ekseninde genlik (`dB`) ve faz (`°`) eğrilerini çizebilirsiniz.
+
+## 3. Çoklu İzli Osiloskop, İmleç Ölçümü ve CSV Dışa Aktarma
 
 - **Çoklu İz Seçimi:** Grafik sekmesinin altındaki işaret kutularından aynı anda birden fazla gerilim veya akım izini üst üste çizebilirsiniz.
 - **İmleç A / B Ölçümü:** Grafik üzerinde **sol tık** ile **İmleç A**, **sağ tık** (veya **Shift + sol tık**) ile **İmleç B** yerleştirip sürükleyin. Grafik altında `t1`, `t2`, `Δt`, frekans (`f`) ve `ΔV` değerleri canlı gösterilir.

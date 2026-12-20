@@ -27,7 +27,7 @@ def dc_operating_point(network, variant=""):
                 continue
             sheet = network.pages[path]
             if ep.ref in sheet.components:
-                x, y = sheet.pin(ep)
+                x, y = sheet.position_of(ep)
                 badges[path].append((x, y, label))
                 seen_paths.add(path)
     return voltages, badges

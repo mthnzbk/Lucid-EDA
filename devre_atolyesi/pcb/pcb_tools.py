@@ -74,7 +74,7 @@ def swap_part_footprint(board, part_id, fp_key, custom_footprints):
         elif len(mapping) <= len(fp.pads):
             mapping = {k: np.number for k, np in zip(mapping, fp.pads)}
     parts = tuple(
-        replace(p, footprint=fp, pin_mapping=mapping) if p.id == part_id else p
+        replace(p, footprint=fp, pin_mapping=tuple(mapping.items())) if p.id == part_id else p
         for p in board.parts
     )
     nets = board.nets

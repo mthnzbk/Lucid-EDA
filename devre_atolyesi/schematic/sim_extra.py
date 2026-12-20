@@ -201,8 +201,19 @@ def stamp_extra_nonlinear(opamps, regs, matrix, rhs, row_of, at, voltage):
             _stamp_norton(matrix, rhs, row_of, vin_n, vout_n, 10.0, 0.0)
             v_in = voltage(at, vin_p) - voltage(at, vin_n)
             cap = max(0.0, v_in - v_do)
-            target = 0.5 * (v_reg + cap - hypot(v_reg - cap, 0.2))
-            _stamp_norton(matrix, rhs, row_of, vout_p, vout_n, 5.0, target)
+            diff = hypot(v_reg - cap, 0.2)
+            target = 0.5 * (v_reg + cap - diff)
+            d_vin = (0.5 * (1.0 - (cap - v_reg) / diff)) if v_in > v_do else 0.0
+            g_out = 1.0
+            _stamp_norton(matrix, rhs, row_of, vout_p, vout_n, g_out, target)
+            if d_vin > 1e-6:
+                for vo, so in ((vout_p, 1), (vout_n, -1)):
+                    if vo in row_of:
+                        ro = row_of[vo]
+                        rhs[ro] -= so * g_out * d_vin * v_in
+                        for vi, si in ((vin_p, 1), (vin_n, -1)):
+                            if vi in row_of:
+                                matrix[ro][row_of[vi]] -= so * si * g_out * d_vin
             _stamp_norton(matrix, rhs, row_of, vin_p, vin_n, 1e-3, 0.0)
             continue
         n_out, n_ref, n_in = el.nodes

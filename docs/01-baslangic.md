@@ -23,6 +23,8 @@ Uygulama açıldığında varsayılan **Uno R3 · PWM LED örneği** yüklenir v
 | İşlem | Kısayol |
 | :--- | :--- |
 | Yeni proje / Aç / Kaydet | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
+| Son açılan projeler | **Dosya → Son açılan projeler** |
+| Kılavuz ve Eğitimler | `F1` (**Yardım → Kılavuz ve Eğitimler**) |
 | Farklı kaydet | `Ctrl+Shift+S` |
 | Geri al / Yinele | `Ctrl+Z` / `Ctrl+Y` |
 | Kopyala / Yapıştır / Çoğalt | `Ctrl+C` / `Ctrl+V` / `Ctrl+D` |
