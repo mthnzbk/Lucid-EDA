@@ -376,7 +376,7 @@ def keeps_connections(before, after):
 
 
 def autoroute(board: Board, *, width=.3, grid=.5, seconds=2., max_wires=32, priorities=None,
-              only_nets=None) -> AutoRouteResult:
+              only_nets=None, _allow_ripup=True) -> AutoRouteResult:
     """Preserve existing copper while trying priority nets and then nearby connections."""
     deadline = monotonic() + seconds
     grid = max(.25, grid)
@@ -456,6 +456,17 @@ def autoroute(board: Board, *, width=.3, grid=.5, seconds=2., max_wires=32, prio
                     break
         else:
             failed.add(wire)
+    if _allow_ripup and missing and monotonic() < deadline and attempts < max_wires:
+        failed_nets = tuple(dict.fromkeys(w[0] for w in missing))
+        for bnet in tuple(dict.fromkeys(t.net for t in accepted.tracks if t.automatic and not t.locked and t.net not in failed_nets))[:3]:
+            if monotonic() >= deadline:
+                break
+            stripped = rip_up_automatic(accepted, (bnet,))
+            retry = autoroute(stripped, width=width, grid=grid, seconds=min(.9, deadline - monotonic()), max_wires=max_wires,
+                              priorities=(*failed_nets, bnet), only_nets=only_nets, _allow_ripup=False)
+            if retry.remaining < len(missing) and not (hard_violations(retry.board) - existing_issues) and keeps_connections(islands, pad_islands(retry.board)):
+                accepted, missing, islands = retry.board, open_connections(retry.board), pad_islands(retry.board)
+                break
     limited = bool(missing) and (monotonic() >= deadline or attempts >= max_wires)
     return _result(accepted, start_count - len(missing), len(missing), limited)
 

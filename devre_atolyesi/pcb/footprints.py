@@ -64,6 +64,10 @@ DEFAULTS = {
     "diode": "diode_do35_762", "zener": "diode_do35_762", "led": "led_5mm", "switch": "switch_2pin_508",
     "button": "switch_2pin_508", "connector": "hdr_1x2", "raspberry_pi_40": "hdr_2x20",
     "opamp_a": "dip8", "opamp_b": "dip8", "test_point": "hdr_1x2",
+    "lm7805": "to220_3", "lm7809": "to220_3", "lm7812": "to220_3", "lm317": "to220_3",
+    "ams1117_33": "sot223", "ams1117_50": "sot223", "ds18b20": "to92_3",
+    "ws2812b": "ws2812b_5050", "usb_c": "usb_c_11", "usb_micro": "usb_micro_6",
+    "switch_spdt": "hdr_1x3", "ina219": "hdr_1x6", "bme280": "hdr_1x6", "acs712": "hdr_1x5",
     **{kind: "dip14" for kind in HC00_UNIT_KINDS},
     **MCU_FOOTPRINT_DEFAULTS,
 }
@@ -83,4 +87,10 @@ def default_footprint(kind, symbol):
         return None
     if name == "arduino_uno_r3":
         return name, {pin: str(i) for i, pin in enumerate(UNO_PINS, 1) if pin}
+    fp = FOOTPRINTS[name]
+    pad_numbers = {pad.number for pad in fp.pads}
+    if all(pin.key in pad_numbers for pin in symbol.pins):
+        return name, {pin.key: pin.key for pin in symbol.pins}
+    if len(symbol.pins) == len(fp.pads):
+        return name, {pin.key: pad.number for pin, pad in zip(symbol.pins, fp.pads)}
     return name, {pin.key: pin.key for pin in symbol.pins}

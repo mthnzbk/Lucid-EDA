@@ -5,6 +5,56 @@ def _smd(number: str, x: float, y: float, w: float, h: float) -> PadSpec:
     return PadSpec(str(number), round(x, 3), round(y, 3), round(min(w, h), 3), 0., ("F.Cu",), "rect", round(w, 3), round(h, 3))
 
 
+def _tht(number: str, x: float, y: float, dia: float = 1.7, drill: float = .9) -> PadSpec:
+    return PadSpec(str(number), round(x, 3), round(y, 3), round(dia, 3), round(drill, 3), ("F.Cu", "B.Cu"), "circle")
+
+
+def smd_chip(name: str, pitch: float, pad_w: float, pad_h: float, body_w: float, body_h: float, body_z: float = .6) -> Footprint:
+    return Footprint(name, (_smd("1", -pitch / 2, 0., pad_w, pad_h), _smd("2", pitch / 2, 0., pad_w, pad_h)), body_w, body_h, body_z)
+
+
+def sot23() -> Footprint:
+    pads = (_smd("1", -.95, 1., .65, .8), _smd("2", .95, 1., .65, .8), _smd("3", 0., -1., .65, .8))
+    return Footprint("SOT-23", pads, 2.9, 1.3, 1.1)
+
+
+def sot223() -> Footprint:
+    pads = (_smd("1", -2.3, 3.1, 1.1, 1.6), _smd("2", 0., 3.1, 1.1, 1.6), _smd("3", 2.3, 3.1, 1.1, 1.6), _smd("4", 0., -3.1, 3.2, 1.8))
+    return Footprint("SOT-223", pads, 6.5, 3.5, 1.6)
+
+
+def to220_3() -> Footprint:
+    pads = tuple(_tht(str(i + 1), (i - 1) * 2.54, 0., 1.9, 1.0) for i in range(3))
+    return Footprint("TO-220-3", pads, 10.2, 4.5, 9.5)
+
+
+def to92_3() -> Footprint:
+    pads = tuple(_tht(str(i + 1), (i - 1) * 1.27, 0., 1.4, .75) for i in range(3))
+    return Footprint("TO-92-3", pads, 4.6, 3.6, 4.8)
+
+
+def ws2812b_5050() -> Footprint:
+    pads = (
+        _smd("1", -2.45, -1.6, 1.5, 1.1), _smd("2", -2.45, 1.6, 1.5, 1.1),
+        _smd("3", 2.45, 1.6, 1.5, 1.1), _smd("4", 2.45, -1.6, 1.5, 1.1),
+    )
+    return Footprint("WS2812B 5050", pads, 5.0, 5.0, 1.6)
+
+
+def usb_micro_6() -> Footprint:
+    pads = tuple(_smd(str(i + 1), (i - 2) * .65, -2.65, .4, 1.35) for i in range(5)) + (_smd("6", 0., 1.2, 7.6, 1.8),)
+    return Footprint("USB Micro-B (SMD)", pads, 7.5, 5.0, 2.6)
+
+
+def usb_c_11() -> Footprint:
+    pads = (
+        tuple(_smd(str(i + 1), (i - 2) * .8, -3.2, .45, 1.1) for i in range(5))
+        + tuple(_smd(str(i + 6), (i - 2) * .8, -1.8, .45, 1.1) for i in range(5))
+        + (_smd("11", 0., 1.8, 8.9, 1.8),)
+    )
+    return Footprint("USB Type-C (SMD)", pads, 8.9, 7.3, 3.2)
+
+
 def soic(count: int, span: float, body_w: float, body_h: float, pad_w: float = 1.5, pad_h: float = .6) -> Footprint:
     half = count // 2
     pads = []
@@ -77,6 +127,18 @@ def wroom(
 
 
 SMD_FOOTPRINTS: dict[str, Footprint] = {
+    "smd_0402": smd_chip("SMD 0402", 1.0, .55, .55, 1.0, .5, .35),
+    "smd_0603": smd_chip("SMD 0603", 1.6, .8, .9, 1.6, .8, .45),
+    "smd_0805": smd_chip("SMD 0805", 2.0, 1.0, 1.3, 2.0, 1.25, .6),
+    "smd_1206": smd_chip("SMD 1206", 3.1, 1.2, 1.7, 3.2, 1.6, .6),
+    "sod123": smd_chip("SOD-123", 3.2, 1.1, 1.2, 2.7, 1.6, 1.1),
+    "sot23": sot23(),
+    "sot223": sot223(),
+    "to220_3": to220_3(),
+    "to92_3": to92_3(),
+    "ws2812b_5050": ws2812b_5050(),
+    "usb_micro_6": usb_micro_6(),
+    "usb_c_11": usb_c_11(),
     "soic8": soic(8, 5.4, 3.9, 4.9),
     "soic14": soic(14, 5.4, 3.9, 8.65),
     "soic20": soic(20, 9.3, 7.5, 12.8, 1.8, .6),

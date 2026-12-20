@@ -38,6 +38,8 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         self.route = None
         self.x_first = True
         self.marked_point = None
+        self.measure_start = None
+        self.measure_end = None
         self.pad_nets = {}
         self.airwires = ()
         self.issue_points = ()
@@ -72,13 +74,14 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         self.cancel_route()
         self.drag = self.drag_board = self.drag_point = None
         self.marked_point = None
+        self.measure_start = self.measure_end = None
         self.pad_nets = {pad: net.name for net in self.board.nets for pad in net.pads}
         self.airwires = tuple(ratsnest(self.board))
         self.fill_cache.clear()
         if self.selection:
             kind, value = self.selection
             valid = (any(part.id == value for part in self.board.parts) if kind == "part" else
-                     value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes}[kind])
+                     value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes, "silk": self.board.silk}[kind])
             if not valid:
                 self.selection = None
         if (previous.width, previous.height) != (self.board.width, self.board.height) or not previous.parts:
@@ -165,6 +168,18 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
                     return part
         return None
 
+    def silk_at(self, point):
+        side = self.layer.replace("Cu", "SilkS")
+        for text in reversed(self.board.silk):
+            if text.layer != side:
+                continue
+            w = max(2.0, len(text.text) * text.size * 0.72)
+            h = max(1.4, text.size * 1.45)
+            dx, dy = point[0] - text.x, point[1] - text.y
+            if -0.6 <= dx <= w + 0.6 and -h - 0.3 <= dy <= 0.6:
+                return text
+        return None
+
     def drill_at(self, position, diameter):
         for part in self.board.parts:
             for pad in part.footprint.pads:
@@ -230,6 +245,13 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         return replace(self.board, tracks=(*tracks, *links), vias=vias)
 
     def rotate_selected(self):
+        if self.selection and self.selection[0] == "silk":
+            text = self.selection[1]
+            updated = replace(text, rotation=(text.rotation + 90) % 360)
+            silk = tuple(updated if item == text else item for item in self.board.silk)
+            if self.editor.commit(replace(self.board, silk=silk), "Silkscreen metnini döndür"):
+                self.selection = ("silk", updated)
+            return
         if not self.selection or self.selection[0] != "part":
             self.editor.hint("Döndürmek için bir bileşen seçin.")
             return
@@ -257,4 +279,8 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
             items = list(self.board.holes)
             items.remove(value)
             self.editor.commit(replace(self.board, holes=tuple(items)), "Montaj deliğini kaldır")
+        elif kind == "silk":
+            items = list(self.board.silk)
+            items.remove(value)
+            self.editor.commit(replace(self.board, silk=tuple(items)), "Silkscreen metnini kaldır")
 

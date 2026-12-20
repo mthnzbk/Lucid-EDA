@@ -10,7 +10,8 @@ from PySide6.QtWidgets import (
 from . import model
 from .autorouter import autoroute, copper_rules, default_priorities, hard_violations, keeps_connections, reroute, rip_up_automatic
 from .editor_helpers import (
-    ACTIVE_LAYER, ROUTER, BoardEdit, choose_reroute_nets_dialog, edit_route_priorities_dialog, qpoint,
+    ACTIVE_LAYER, DRC_FILTERS, ROUTER, BoardEdit, choose_reroute_nets_dialog, edit_route_priorities_dialog,
+    filter_drc_issues, qpoint,
 )
 from .model import Board, PadRef, Track, Via, check_board, clear_automatic_copper_at_part, copper_layers, pad_position, validate_board
 from .view import PcbView
@@ -28,6 +29,7 @@ class PcbEditor(QWidget):
         self.history.setUndoLimit(120)
         self.route_future = None
         self.route_base = None
+        self.all_issues = ()
         self.route_job_nets = None
         self.route_timer = QTimer(self)
         self.route_timer.setInterval(80)
@@ -117,7 +119,7 @@ class PcbEditor(QWidget):
         sync.clicked.connect(self.sync_requested.emit)
         row.addWidget(sync)
         self.mode_buttons = {}
-        for mode, label in (("select", "Seç"), ("route", "Yol [Y]"), ("via", "Via [V]"), ("hole", "Montaj deliği [H]")):
+        for mode, label in (("select", "Seç"), ("route", "Yol [Y]"), ("via", "Via [V]"), ("hole", "Montaj deliği [H]"), ("measure", "Ölçü [M]")):
             action = QPushButton(label)
             action.setCheckable(True)
             action.setChecked(mode == self.mode)
@@ -201,6 +203,11 @@ class PcbEditor(QWidget):
         self.show_rule_marks.setChecked(True)
         self.show_rule_marks.toggled.connect(lambda _: self.view.viewport().update())
         layout.addWidget(self.show_rule_marks)
+        self.drc_filter = QComboBox()
+        for label, key in DRC_FILTERS:
+            self.drc_filter.addItem(label, key)
+        self.drc_filter.currentIndexChanged.connect(self.refresh_violations)
+        layout.addWidget(self.drc_filter)
         self.violations = QListWidget()
         self.violations.setWordWrap(True)
         self.violations.currentItemChanged.connect(self.locate_violation)
@@ -231,6 +238,7 @@ class PcbEditor(QWidget):
             "route": "Bağlı bir pad ile başlayın. Boş alana tıklamak köşe ekler. Boşluk tuşu köşe yönünü değiştirir.",
             "via": "Via eklemek için mevcut bakır yol veya pad üzerine tıklayın.",
             "hole": "Delik biçimini ve çapını ayarlayıp kartta yerini seçin. Esc seçme aracına döner.",
+            "measure": "Mesafe ölçmek için iki nokta tıklayın. Sağ tık ölçümü temizler, Esc seçme aracına döner.",
         }[mode])
 
     def change_layer(self, layer, *, keep_route=False):
@@ -455,18 +463,24 @@ class PcbEditor(QWidget):
             control.setEnabled(not board.outline)
         self.view.board_changed(previous)
         issues = check_board(board)
+        self.all_issues = issues
         self.view.issue_points = tuple(dict.fromkeys(issue.point for issue in issues
                                                     if issue.point is not None and issue.rule != "unrouted"))
         self.drc_summary.setText(f"{len(board.parts)} parça · {len(self.view.airwires)} eksik bağlantı · {len(issues)} uyarı")
-        self.violations.clear()
-        for issue in issues:
-            item = QListWidgetItem(issue.message, self.violations)
-            item.setData(Qt.ItemDataRole.UserRole, issue.point)
-        if not issues:
-            status = "Kart kontrolünde uyarı yok." if board.parts else "Şemadan bileşen aktarılınca kart kontrolü burada görünür."
-            self.violations.addItem(status)
+        self.refresh_violations()
         if notify:
             self.board_changed.emit(board)
+
+    def refresh_violations(self, *_):
+        self.violations.clear()
+        filtered = filter_drc_issues(self.all_issues, self.drc_filter.currentData())
+        for issue in filtered:
+            item = QListWidgetItem(issue.message, self.violations)
+            item.setData(Qt.ItemDataRole.UserRole, issue.point)
+        if not filtered:
+            status = ("Bu filtrede uyarı yok." if self.all_issues else
+                      ("Kart kontrolünde uyarı yok." if self.board.parts else "Şemadan bileşen aktarılınca kart kontrolü burada görünür."))
+            self.violations.addItem(status)
 
     def locate_violation(self, current, _previous):
         point = current.data(Qt.ItemDataRole.UserRole) if current else None

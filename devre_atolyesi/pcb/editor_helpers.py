@@ -23,6 +23,28 @@ from .model import (
 
 COPPER = {"F.Cu": QColor("#e39858"), "B.Cu": QColor("#749bdc")}
 ACTIVE_LAYER = {"F.Cu": "Üst bakır", "B.Cu": "Alt bakır"}
+DRC_FILTERS = (
+    ("Tüm kurallar", "all"),
+    ("Kısa devre", "short"),
+    ("Açıklık", "clearance"),
+    ("Eksik bağlantı", "unrouted"),
+    ("Kart sınırı / yasak bölge", "edge"),
+    ("Delik / halka", "drill"),
+)
+DRC_RULE_GROUPS = {
+    "short": {"short"},
+    "clearance": {"clearance", "silk_clearance"},
+    "unrouted": {"unrouted"},
+    "edge": {"edge_clearance", "keepout", "courtyard"},
+    "drill": {"drill", "annular_ring"},
+}
+
+
+def filter_drc_issues(issues, category):
+    if not category or category == "all":
+        return issues
+    rules = DRC_RULE_GROUPS.get(category, {category})
+    return tuple(issue for issue in issues if issue.rule in rules)
 SURROUND = QColor("#232d35")
 BOARD = QColor("#2a4844")
 DRILL = QColor("#162b29")

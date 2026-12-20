@@ -120,6 +120,10 @@ class PcbInteractionMixin:
             self.selection = ("part", part.id)
             self.drag = Drag("part", part, point)
             self.editor.hint(f"{part.ref} · {part.value} · {part.footprint.name} · {part.x:.2f}, {part.y:.2f} mm")
+        elif silk := self.silk_at(point):
+            self.selection = ("silk", silk)
+            self.drag = Drag("silk", silk, point)
+            self.editor.hint(f"Silkscreen: {silk.text} · Taşımak için sürükleyin, R döndürür, Delete siler.")
         elif via := self.via_at(point):
             self.selection = ("via", via)
             self.drag = None if via.locked else Drag("via", via, point)
@@ -182,6 +186,9 @@ class PcbInteractionMixin:
         if drag.kind == "hole":
             moved = replace(item, x=item.x + delta[0], y=item.y + delta[1])
             return replace(self.board, holes=tuple(moved if hole == item else hole for hole in self.board.holes))
+        if drag.kind == "silk":
+            moved = replace(item, x=round(item.x + delta[0], 3), y=round(item.y + delta[1], 3))
+            return replace(self.board, silk=tuple(moved if text == item else text for text in self.board.silk))
         return self.moved_track(drag, delta)
 
     def cancel_drag(self):
@@ -203,6 +210,11 @@ class PcbInteractionMixin:
             self.cancel_drag()
         elif event.button() == Qt.MouseButton.RightButton and self.editor.mode == "hole":
             self.editor.set_mode("select")
+        elif event.button() == Qt.MouseButton.RightButton and self.editor.mode == "measure":
+            if self.measure_start is not None:
+                self.measure_start = self.measure_end = None
+            else:
+                self.editor.set_mode("select")
         elif event.button() == Qt.MouseButton.LeftButton:
             point = self.scene_point(event)
             self.pointer = point
@@ -210,6 +222,15 @@ class PcbInteractionMixin:
                 self.select_at(point)
             elif self.editor.mode == "hole":
                 self.put_hole(point)
+            elif self.editor.mode == "measure":
+                pt = self.snap(point)
+                if self.measure_start is None or self.measure_end is not None:
+                    self.measure_start, self.measure_end = pt, None
+                    self.editor.hint(f"Ölçüm başlangıcı: {pt[0]:.2f}, {pt[1]:.2f} mm")
+                else:
+                    self.measure_end = pt
+                    dx, dy = pt[0] - self.measure_start[0], pt[1] - self.measure_start[1]
+                    self.editor.hint(f"Ölçüm: {hypot(dx, dy):.2f} mm (ΔX={dx:.2f}, ΔY={dy:.2f} mm)")
             elif self.inside_board(point):
                 if self.editor.mode == "route":
                     self.route_click(point)
@@ -259,14 +280,15 @@ class PcbInteractionMixin:
             self.cancel_drag()
             if board is not None and board != self.board and delta is not None:
                 label = {"part": "PCB bileşenini taşı", "via": "Via taşı", "vertex": "Yol köşesini taşı",
-                         "segment": "Yol parçasını taşı", "hole": "Montaj deliğini taşı"}[drag.kind]
+                         "segment": "Yol parçasını taşı", "hole": "Montaj deliğini taşı",
+                         "silk": "Silkscreen metnini taşı"}[drag.kind]
                 choices = (board, self.drag_candidate(drag, delta, False)) if drag.kind in {"part", "via"} else (board,)
                 if drag.kind == "part":
                     updated = next(part for part in board.parts if part.id == drag.item.id)
                     self.editor.commit_part_move(choices, updated, label)
                 else:
-                    category = drag.kind if drag.kind in {"via", "hole"} else "track"
-                    collection = {"via": "vias", "hole": "holes", "track": "tracks"}[category]
+                    category = drag.kind if drag.kind in {"via", "hole", "silk"} else "track"
+                    collection = {"via": "vias", "hole": "holes", "silk": "silk", "track": "tracks"}[category]
                     index = getattr(self.board, collection).index(drag.item)
                     if self.editor.commit_route_edit(choices, label):
                         self.selection = (category, getattr(self.board, collection)[index])
@@ -305,6 +327,7 @@ class PcbInteractionMixin:
                 Qt.Key.Key_Y: lambda: self.editor.set_mode("route"),
                 Qt.Key.Key_V: lambda: self.editor.set_mode("via"),
                 Qt.Key.Key_H: lambda: self.editor.set_mode("hole"),
+                Qt.Key.Key_M: lambda: self.editor.set_mode("measure"),
                 Qt.Key.Key_F: self.fit,
                 Qt.Key.Key_R: self.rotate_selected,
                 Qt.Key.Key_Delete: self.delete_selected,

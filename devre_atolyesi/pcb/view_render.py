@@ -1,4 +1,4 @@
-from math import floor
+from math import floor, hypot
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
@@ -84,6 +84,24 @@ class PcbRenderMixin:
             painter.drawEllipse(center, 2.1, 2.1)
             painter.drawLine(center + QPointF(-2.7, 0), center + QPointF(2.7, 0))
             painter.drawLine(center + QPointF(0, -2.7), center + QPointF(0, 2.7))
+        self.draw_measure(painter)
+
+    def draw_measure(self, painter):
+        if self.measure_start is None:
+            return
+        end = self.measure_end or (self.snap(self.pointer) if self.pointer is not None else self.measure_start)
+        painter.setPen(QPen(SELECTED, 0.22, Qt.PenStyle.DashLine))
+        painter.drawLine(qpoint(self.measure_start), qpoint(end))
+        painter.setBrush(SELECTED)
+        for pt in (self.measure_start, end):
+            painter.drawEllipse(qpoint(pt), 0.35, 0.35)
+        dist = hypot(end[0] - self.measure_start[0], end[1] - self.measure_start[1])
+        mid = QPointF((self.measure_start[0] + end[0]) / 2, (self.measure_start[1] + end[1]) / 2)
+        font = QFont("Segoe UI")
+        font.setPointSizeF(1.35)
+        painter.setFont(font)
+        painter.setPen(SELECTED)
+        painter.drawText(mid + QPointF(0.6, -0.6), f"{dist:.2f} mm")
 
     def draw_pours(self, painter, board):
         fill = self.fill_cache.get(self.layer)
@@ -110,7 +128,7 @@ class PcbRenderMixin:
             font = QFont("Segoe UI")
             font.setPointSizeF(max(.3, text.size))
             painter.setFont(font)
-            painter.setPen(SILK)
+            painter.setPen(SELECTED if self.selection == ("silk", text) else SILK)
             painter.drawText(QPointF(0., 0.), text.text)
             painter.restore()
 
