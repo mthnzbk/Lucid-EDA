@@ -12,7 +12,7 @@ Windows'ta konsol penceresi açmadan başlatmak için kök dizindeki `launch.pyw
 
 ## 2. Ana Sekmeler
 
-Uygulama açıldığında boş bir **"Adsız proje"** şema sahnesi ile başlar (hazır devreler için **Dosya → Örnek devreler** menüsünü kullanabilirsiniz). Üstte üç ana sekme görünür:
+Uygulama açıldığında boş bir **"Adsız proje"** şema sahnesi ile başlar (hazır devreler için **Dosya → Örnek devreler** menüsünde *Canlı simülasyon*, *NE555*, *Op-Amp*, *Güç Kaynağı*, *ESP32-S3* ve *RP2040* örnekleri bulunur). Üstte üç ana sekme görünür:
 
 - **Devre Tasarımı:** Şematik çizim, bileşen kütüphanesi ve elektriksel kural denetimi (ERC).
 - **Baskı Devre:** Yalnızca 2 bakır katmanlı (`F.Cu` üst, `B.Cu` alt) PCB yerleşimi, yol çizimi ve DRC.

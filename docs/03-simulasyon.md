@@ -6,6 +6,9 @@
 
 - **▶ Oynat / ⏸ Duraklat / ⏭ Adım / ⏹ Durdur:** Şema araç çubuğundan simülasyonu başlattığınızda kablolar canlı gerilim seviyesine göre renklendirilir (**kırmızı** ≥ 2,2 V, **mavi** ≤ 0,4 V, **turuncu** ara gerilim, **mor** negatif gerilim), LED'ler akım geçtiğinde parlar ve düğümlerde anlık gerilim etiketleri gösterilir.
 - **Canlı Anahtar ve Buton Kontrolü:** Simülasyon çalışırken şemadaki anahtarlara veya butonlara tıklayarak (`ON`/`OFF`) devrenin tepkisini anlık izleyebilirsiniz.
+- **Canlı Potansiyometre Sürgüsü:** Çalışma sırasında potansiyometre/trimpot sembolüne **sol tıklayarak** sürgü yüzdesini `+10%`, **sağ tık** veya **Shift + sol tık** ile `-10%` değiştirebilirsiniz.
+- **Sanal Ölçüm Aletleri (`Ölçüm ve problar`):** Şemaya doğrudan **Voltmetre (`VM`)**, **Ampermetre (`AM`)** ve **Mantık Probu (`LP`: `1`/`0`/`?`)** bağlayabilirsiniz; bu öğeler PCB aktarımında otomatik olarak atlanır.
+- **Canlı Mini Osiloskop (`📈 Prob`):** Araç çubuğundan **📈 Prob** penceresini açıp canlı simülasyon sırasında herhangi bir kabloya tıklayarak o telin dalga şeklini anlık izleyebilirsiniz.
 
 ## 1. Analog Bileşen Değer Biçimleri
 

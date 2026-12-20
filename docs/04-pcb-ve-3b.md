@@ -7,7 +7,7 @@ Devre Atölyesi PCB editörü yalnızca **2 bakır katmanını** destekler: **Ü
 1. Şemada bileşeni seçip sağ paneldeki **PCB kılıfı ve pad eşlemesi…** düğmesine basın (veya **Baskı Devre → Kılıf kütüphanesi ve KiCad içe aktarma…** içindeki **Kılıf sihirbazı…** ile `SMD Chip`, `SOIC`, `QFN`, `TQFP`, `Pin Header` üretin).
 2. Kütüphanede standart SMD/THT kılıflar (`SMD Direnç 0402–1206`, `SMD Kondansatör 0402–1206`, `SMD Elektrolitik`, `SMD Tantal`, `SOD-323 / SOD-123 / SMA / SMB` diyotlar, `SMD LED 0603–1206`, `SOT-23`, `SOT-223`, `TO-220-3`, `TO-92-3`, `WS2812B 5050`, `USB Type-C`, `USB Micro-B`) yerleşiktir ve regülatör/sensör/USB bileşenlerine otomatik eşlenir.
 3. PCB alanında seçili bir bileşenin kılıfını doğrudan sağ paneldeki **Kılıf değiştir** açılır listesinden (**Uygula**) değiştirebilirsiniz; değişiklik proje kılıf eşlemesine de kaydedilir.
-4. **Baskı Devre → Şemadan güncelle** ile bileşen ve netleri karta aktarın. Aktarım öncesi eklenecek/kaldırılacak parça, pad ve yolların özeti gösterilir.
+4. **Baskı Devre → Şemadan güncelle** ile bileşen ve netleri karta aktarın. Aktarım öncesi eklenecek/kaldırılacak parça, pad ve yolların özeti gösterilir. Hazır 2 katmanlı kart örnekleri (**ESP32-S3**, **RP2040**, **NE555**, **Güç Kaynağı**) **Dosya → Örnek devreler** altındadır.
 5. Şema araç çubuğundaki **PCB'de bul** aracıyla bir şema pinine tıklayıp PCB'deki karşılık gelen pad'e doğrudan odaklanabilirsiniz.
 
 ## 2. Yerleşim, Yönlendirme ve DRC
