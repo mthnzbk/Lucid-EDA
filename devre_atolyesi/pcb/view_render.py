@@ -1,0 +1,243 @@
+from math import floor
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
+
+from . import model
+from .autorouter import pad_size
+from .editor_helpers import AIRWIRE, BLOCKED, BOARD, COPPER, DRILL, ISSUE, SELECTED, SILK, SURROUND, path_through, qpoint
+from .model import Track, board_holes, board_outline, copper_layers, hole_span, pad_dimensions, pad_drill_span, pad_position, pour_contours
+
+class PcbRenderMixin:
+    def drawBackground(self, painter, rect):
+        painter.fillRect(rect, SURROUND)
+        board = self.drag_board or self.board
+        outline = QPolygonF([qpoint(point) for point in board_outline(board)])
+        edge = QPainterPath()
+        edge.addPolygon(outline)
+        edge.closeSubpath()
+        painter.fillPath(edge, BOARD)
+        painter.save()
+        painter.setClipPath(edge, Qt.ClipOperation.IntersectClip)
+        self.draw_grid(painter, rect.intersected(outline.boundingRect()))
+        self.draw_pours(painter, self.board)
+        for region in board.keepouts:
+            if self.layer in region.layers or region.components:
+                color = BLOCKED if self.layer in region.layers else ISSUE
+                fill = QColor(color)
+                fill.setAlpha(42)
+                painter.setBrush(fill)
+                painter.setPen(QPen(color, .16, Qt.PenStyle.DashLine))
+                painter.drawPolygon(QPolygonF([qpoint(point) for point in region.points]))
+        painter.restore()
+        painter.strokePath(edge, QPen(QColor("#a6b6a2"), 0.2))
+
+        parts = board.parts
+        for part in parts:
+            self.draw_footprint(painter, part)
+        selected_track = self.selection[1] if self.selection and self.selection[0] == "track" else None
+        if self.drag and self.drag.kind in {"vertex", "segment"}:
+            selected_track = board.tracks[self.board.tracks.index(self.drag.item)]
+        layer_order = [side for side in copper_layers(board) if side != self.layer] + [self.layer]
+        for side in layer_order:
+            for track in board.tracks:
+                if track.layer == side:
+                    self.draw_track(painter, track, track == selected_track)
+        if self.editor.show_airwires.isChecked():
+            priorities = set(self.editor.active_route_priorities())
+            for net, start, end in self.airwires:
+                priority = net in priorities
+                painter.setPen(QPen(SELECTED if priority else AIRWIRE, .21 if priority else .14,
+                                    Qt.PenStyle.DashLine))
+                painter.drawLine(qpoint(start), qpoint(end))
+        for part in parts:
+            self.draw_pads(painter, part)
+        for via in board.vias:
+            self.draw_via(painter, via, self.selection == ("via", via))
+        for hole in board_holes(board):
+            self.draw_drill(painter, *hole_span(hole))
+        if self.selection and self.selection[0] == "hole":
+            selected = self.selection[1]
+            if self.drag and self.drag.kind == "hole":
+                selected = board.holes[self.board.holes.index(selected)]
+            self.draw_hole_marker(painter, selected, SELECTED)
+        if self.editor.mode == "hole" and self.pointer is not None:
+            hole = self.hole_candidate(self.pointer)
+            self.draw_hole_marker(painter, hole, SELECTED if self.inside_board((hole.x, hole.y)) else BLOCKED)
+        self.draw_silk(painter, board)
+        if selected_track is not None and self.editor.mode == "select" and self.drag_board is None:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(SELECTED)
+            size = self.pick_tolerance() * .72
+            for x, y in selected_track.points[1:-1]:
+                painter.drawRect(QRectF(x - size, y - size, size * 2, size * 2))
+        self.draw_route(painter)
+        if self.editor.show_rule_marks.isChecked():
+            painter.setPen(QPen(BLOCKED, .14))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for x, y in self.issue_points:
+                painter.drawEllipse(QPointF(x, y), .7, .7)
+        if self.marked_point is not None:
+            center = qpoint(self.marked_point)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(ISSUE, 0.25))
+            painter.drawEllipse(center, 2.1, 2.1)
+            painter.drawLine(center + QPointF(-2.7, 0), center + QPointF(2.7, 0))
+            painter.drawLine(center + QPointF(0, -2.7), center + QPointF(0, 2.7))
+
+    def draw_pours(self, painter, board):
+        fill = self.fill_cache.get(self.layer)
+        if fill is None:
+            fill = QPainterPath()
+            for points, dark in model.pour_contours(board, self.layer):
+                area = QPainterPath()
+                area.addPolygon(QPolygonF([qpoint(point) for point in points]))
+                area.closeSubpath()
+                fill = fill.united(area) if dark else fill.subtracted(area)
+            self.fill_cache[self.layer] = fill
+        color = QColor(COPPER[self.layer])
+        color.setAlpha(85)
+        painter.fillPath(fill, color)
+
+    def draw_silk(self, painter, board):
+        side = self.layer.replace("Cu", "SilkS")
+        for text in board.silk:
+            if text.layer != side:
+                continue
+            painter.save()
+            painter.translate(text.x, text.y)
+            painter.rotate(text.rotation)
+            font = QFont("Segoe UI")
+            font.setPointSizeF(max(.3, text.size))
+            painter.setFont(font)
+            painter.setPen(SILK)
+            painter.drawText(QPointF(0., 0.), text.text)
+            painter.restore()
+
+    def draw_grid(self, painter, bounds):
+        if bounds.isEmpty():
+            return
+        step = self.editor.grid.currentData()
+        while step * self.transform().m11() < 9:
+            step *= 2
+        pen = QPen(QColor("#729189"))
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        left, right = floor(bounds.left() / step), floor(bounds.right() / step)
+        top, bottom = floor(bounds.top() / step), floor(bounds.bottom() / step)
+        for column in range(left + 1, right + 1):
+            for row in range(top + 1, bottom + 1):
+                painter.drawPoint(QPointF(column * step, row * step))
+
+    def draw_footprint(self, painter, part):
+        footprint = part.footprint
+        selected = self.selection == ("part", part.id)
+        painter.save()
+        painter.translate(part.x, part.y)
+        painter.rotate(part.rotation)
+        painter.setPen(QPen(SELECTED if selected else SILK, 0.24 if selected else 0.16))
+        painter.setBrush(QColor(19, 32, 29, 95))
+        painter.drawRect(QRectF(-footprint.width / 2, -footprint.height / 2, footprint.width, footprint.height))
+        painter.restore()
+        font = QFont("Segoe UI")
+        font.setPointSizeF(1.35)
+        painter.setFont(font)
+        painter.setPen(SELECTED if selected else SILK)
+        if part.rotation % 180:
+            text_y = part.y - footprint.width / 2
+        else:
+            text_y = part.y - footprint.height / 2
+        painter.drawText(QRectF(part.x - 12, text_y - 2.3, 24, 2.1), Qt.AlignmentFlag.AlignCenter, part.ref)
+
+    def draw_pads(self, painter, part):
+        for pad in part.footprint.pads:
+            point = qpoint(pad_position(part, pad))
+            width, height = pad_size(pad)
+            radius = max(width, height) / 2
+            color = COPPER[self.layer] if self.layer in self.pad_layers(pad) else QColor(COPPER[pad.layers[0]])
+            if self.layer not in self.pad_layers(pad):
+                color.setAlpha(110)
+            painter.setPen(QPen(DRILL, 0.13))
+            painter.setBrush(color)
+            painter.save()
+            painter.translate(point)
+            painter.rotate(part.rotation + pad.angle)
+            rect = QRectF(-width / 2, -height / 2, width, height)
+            if pad.shape == "rect":
+                painter.drawRect(rect)
+            elif pad.shape in {"oval", "roundrect"}:
+                corner = min(width, height) / 2 if pad.shape == "oval" else pad.radius
+                painter.drawRoundedRect(rect, corner, corner, Qt.SizeMode.AbsoluteSize)
+            else:
+                painter.drawEllipse(rect)
+            painter.restore()
+            if pad.drill > 0:
+                self.draw_drill(painter, *pad_drill_span(part, pad))
+            if self.transform().m11() > 12:
+                font = QFont("Segoe UI")
+                font.setPointSizeF(0.75)
+                painter.setFont(font)
+                painter.setPen(SILK)
+                painter.drawText(QRectF(point.x() - 2, point.y() + radius, 4, 1.35), Qt.AlignmentFlag.AlignCenter, pad.number)
+
+    def draw_drill(self, painter, start, end, diameter):
+        if start == end:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(DRILL)
+            painter.drawEllipse(qpoint(start), diameter / 2, diameter / 2)
+        else:
+            painter.setPen(QPen(DRILL, diameter, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            painter.drawLine(qpoint(start), qpoint(end))
+
+    def draw_hole_marker(self, painter, hole, color):
+        start, end, diameter = hole_span(hole)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(color, .15, Qt.PenStyle.DashLine))
+        if start == end:
+            painter.drawEllipse(qpoint(start), diameter / 2, diameter / 2)
+        else:
+            stroke = QPainterPathStroker()
+            stroke.setCapStyle(Qt.PenCapStyle.RoundCap)
+            stroke.setWidth(diameter)
+            painter.drawPath(stroke.createStroke(path_through((start, end))))
+        painter.drawLine(QPointF(hole.x - .3, hole.y), QPointF(hole.x + .3, hole.y))
+        painter.drawLine(QPointF(hole.x, hole.y - .3), QPointF(hole.x, hole.y + .3))
+
+    def draw_via(self, painter, via, selected=False):
+        point = QPointF(via.x, via.y)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(SELECTED if selected else QColor("#e5bc83"))
+        painter.drawEllipse(point, via.diameter / 2, via.diameter / 2)
+        painter.setBrush(DRILL)
+        painter.drawEllipse(point, via.drill / 2, via.drill / 2)
+
+    def draw_track(self, painter, track, selected=False, preview=False, blocked=False):
+        color = QColor(BLOCKED if blocked else SELECTED if selected else COPPER[track.layer])
+        if not selected and track.layer != self.layer:
+            color.setAlpha(135)
+        style = Qt.PenStyle.DashLine if preview else Qt.PenStyle.SolidLine
+        painter.setPen(QPen(color, track.width, style, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path_through(track.points))
+
+    def draw_route(self, painter):
+        if self.route is None:
+            return
+        for track in self.route.tracks:
+            self.draw_track(painter, track)
+        for via in self.route.vias:
+            self.draw_via(painter, via)
+        points = tuple(self.route.points)
+        allowed = True
+        if self.pointer and self.inside_board(self.pointer):
+            target = self.copper_at(self.pointer)
+            point = target.point if target else self.snap_on_board(self.pointer)
+            points, allowed = self.route_plan(point)
+        if len(points) > 1:
+            self.draw_track(painter, Track(self.route.net, self.layer, self.route.width, points), preview=True,
+                            blocked=not allowed)
+        if not allowed:
+            painter.setPen(QPen(BLOCKED, .18))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawEllipse(qpoint(points[-1]), .65, .65)
+

@@ -3,20 +3,20 @@
 PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülasyonu, 2 katmanlı PCB editörü (Gerber/Excellon üretimi) ve 3B kart görünümü.
 
 ## Ortam ve Giriş Noktaları
-- **Sanal ortam:** `.venv` (`python -m venv .venv` + `.venv\Scripts\python.exe -m pip install -r requirements.txt`; `uv` kullanma).
-- **Paket tanımı:** `pyproject.toml` (yalnızca `PySide6>=6.8,<7`; `pyside6-mcp` kesinlikle eklenmez).
+- **Sanal ortam:** `.venv` (`--system-site-packages --without-pip` ile hafif kurulum, global Python 3.15 PySide6 6.12.1'i kullanır; `uv` ile paket kopyalama yapma).
+- **Paket tanımı:** `pyproject.toml` (`PySide6>=6.8,<7` + `[tool.uv] managed = false`; `pyside6-mcp` kesinlikle eklenmez).
 - **Giriş:** Kökte `main.py` (uygulama) ve `launch.pyw` (Windows GUI başlatıcı).
 - **Testler:** `.venv\Scripts\python.exe -m unittest discover -s tests -v`
 
 ## Mimari Harita
 - `main.py`, `launch.pyw` — Kök giriş noktaları.
-- `devre_atolyesi/window.py` — `MainWindow` ve ana sekme/menü/dosya akışı (+ `workspace_tools.py`, `advanced_tools.py` mixinleri).
+- `devre_atolyesi/window.py` — `MainWindow` (+ `window_pcb.py`, `window_project.py`, `workspace_tools.py`, `inspector_tools.py`, `symbol_tools.py`, `advanced_tools.py`, `hierarchy_tools.py`).
 - `devre_atolyesi/project.py`, `outputs.py`, `reports.py`, `recovery.py` — `.devre` SQLite/plist formatı, ERC, BOM/PDF/PNG/CSV, kurtarma.
 - `devre_atolyesi/simulation_dialog.py`, `symbol_editor.py`, `component_fields.py` — Simülasyon arayüzü, sembol editörü, bileşen alanları.
-- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `packages.py`), çizim ve editör (`graphics.py`, `editor.py`), simülasyon (`simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
-- `devre_atolyesi/pcb/` — PCB modeli/DRC (`model.py`), editör (`editor.py`), otomatik yönlendirme (`autorouter.py`), kılıflar (`footprints.py`, `footprint_library.py`, `footprint_editor.py`, `assignment_dialog.py`), üretim ve CAM (`fabrication.py`, `cam_reader.py`, `cam_viewer.py`), ayarlar (`settings_dialog.py`, `length_tuning.py`, `connectivity.py`).
-- `devre_atolyesi/preview3d/` — Saf `QPainter` 3B projeksiyon (`view.py`) ve OBJ/STL/glTF/GLB/STEP yükleyici (`mesh.py`).
-- `tests/` — Regresyon, PCB/DRC ve offscreen Qt testleri.
+- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `packages.py`), çizim/editör (`symbol_art.py`, `graphics.py`, `scene_routing.py`, `view.py`, `editor.py`), simülasyon (`sim_models.py`, `simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
+- `devre_atolyesi/pcb/` — Model/DRC (`schema.py`, `geometry.py`, `drc.py`, `model.py` facade), editör (`editor_helpers.py`, `view_render.py`, `view_interaction.py`, `view.py`, `editor.py`), otomatik yönlendirme (`autorouter.py`), kılıflar (`footprints.py`, `footprint_library.py`, `footprint_editor.py`, `assignment_dialog.py`), üretim/CAM (`fabrication.py`, `cam_reader.py`, `cam_viewer.py`), ayarlar (`settings_dialog.py`, `length_tuning.py`, `connectivity.py`).
+- `devre_atolyesi/preview3d/` — `QPainter` 3B projeksiyon (`geometry.py`, `canvas.py`, `view.py`) ve OBJ/STL/glTF/GLB/STEP yükleyici (`gltf.py`, `mesh.py`).
+- `tests/` — `test_regressions.py`, `test_pcb_and_ui.py`.
 
 ## Zorunlu Kurallar
 1. **500 satır sınırı:** Her `.py` dosyası en fazla **500 satır** olmalıdır.

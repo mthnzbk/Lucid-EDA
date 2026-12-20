@@ -1,6 +1,8 @@
-# Devre Atölyesi
+# LucidEDA
 
-PySide6 masaüstü şema editörü. Uygulama, Arduino Uno R3 ile buton ve PWM LED bağlantısı örneğini açar.
+LucidEDA — Simple, fast, and easy-to-use electronic design software for schematic capture, circuit simulation, and PCB layout.
+
+LucidEDA — Şema çizimi, devre simülasyonu ve PCB yerleşimi için sade, hızlı ve kullanımı kolay elektronik tasarım yazılımı.
 
 ## Başlatma
 
