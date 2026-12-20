@@ -114,7 +114,8 @@ class FootprintLibraryDialog(QDialog):
         self.choices.setAccessibleName("Proje PCB kılıfları")
         self.choices.setMaximumWidth(225)
         library.addWidget(self.choices, 1)
-        for label, action in (("Yeni kılıf", self.add_footprint), ("Hazır kılıftan kopyala…", self.copy_builtin),
+        for label, action in (("Yeni kılıf", self.add_footprint), ("Kılıf sihirbazı…", self.open_wizard),
+                              ("Hazır kılıftan kopyala…", self.copy_builtin),
                               ("KiCad kılıfı içe aktar…", self.import_footprint), ("Kılıfı kaldır", self.remove_footprint)):
             button = QPushButton(label)
             button.clicked.connect(action)
@@ -356,6 +357,14 @@ class FootprintLibraryDialog(QDialog):
             self.append(Footprint("Yeni kılıf", pads, 5.08, 3.2))
             self.name.setFocus()
             self.name.selectAll()
+
+    def open_wizard(self):
+        if not self.store_current():
+            return
+        from .footprint_wizard import FootprintWizardDialog
+        dialog = FootprintWizardDialog(self)
+        if dialog.exec() and dialog.result_footprint is not None:
+            self.append(dialog.result_footprint)
 
     def copy_builtin(self):
         if not self.store_current():
