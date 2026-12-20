@@ -428,6 +428,8 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         scene.net_name_resolver = lambda endpoint: self.resolved_net_name(scene, endpoint)
         scene.symbol_placed.connect(self.record_recent_symbol)
         scene.live_switch_toggled.connect(self.live_sim.toggle_switch)
+        scene.live_pot_adjusted.connect(self.live_sim.adjust_potentiometer)
+        scene.live_wire_probed.connect(lambda w: (self.live_sim.probe_wire(w), self.live_sim_bar.open_scope()))
         self.sync_scene_view_options(scene)
         scene.default_net_scope = lambda: (
             "local" if any(

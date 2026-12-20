@@ -76,6 +76,10 @@ for kind, name, label in (("potentiometer", "Potansiyometre", "10 kΩ"), ("trimp
 CATALOG_SYMBOLS["triac"] = Symbol("Triyak (TRIAC)", "Yarı iletkenler", "Q", "TRIAC", (
     Pin("MT1", "MT1", -48, 0), Pin("MT2", "MT2", 48, 0), Pin("G", "G", 0, 32, role="input"),
 ))
+INSTRUMENTS = "Ölçüm ve problar"
+CATALOG_SYMBOLS["voltmeter"] = Symbol("Voltmetre (DC/Canlı)", INSTRUMENTS, "VM", "Voltmetre", terminal_pair("+", "−"))
+CATALOG_SYMBOLS["ammeter"] = Symbol("Ampermetre (DC/Canlı)", INSTRUMENTS, "AM", "Ampermetre", terminal_pair("+", "−"))
+CATALOG_SYMBOLS["logic_probe"] = Symbol("Mantık Probu (0/1)", INSTRUMENTS, "LP", "Prob", (Pin("1", "IN", -32, 0, role="input"),))
 CATALOG_SYMBOLS["pmos"] = Symbol("P-kanal MOSFET", "Yarı iletkenler", "Q", "PMOS", (
     Pin("G", "G", -48, 0, role="input"), Pin("S", "S", 32, -32), Pin("D", "D", 32, 32),
 ))

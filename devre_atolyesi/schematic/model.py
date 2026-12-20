@@ -8,6 +8,7 @@ from .library import SYMBOLS, Pin, Symbol
 GRID = 16
 Point = tuple[int, int]
 SCHEMATIC_MARKERS = frozenset({"ground", "vcc", "net_label", "sheet_port", "power_flag", "bus", "bus_tap"})
+VIRTUAL_INSTRUMENTS = frozenset({"voltmeter", "ammeter", "logic_probe"})
 
 
 def snap(x: float, y: float) -> Point:

@@ -12,7 +12,7 @@ from .model import (
     GRID, Component, Endpoint, Note, Point, Schematic, Wire, WireTap, WireTarget,
     reshape_route, simplify_route, snap, wire_points,
 )
-from .live_sim import apply_live_frame_to_scene, clear_live_sim_on_scene
+from .live_sim import apply_live_frame_to_scene, clear_live_sim_on_scene, handle_live_scene_click
 from .scene_routing import RouteDrag, SceneRoutingMixin, SchematicEdit, path_through
 from .view import SchematicView
 from .wire_assist import (
@@ -32,6 +32,8 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
     note_requested = Signal(object)
     note_edit_requested = Signal(str)
     live_switch_toggled = Signal(str)
+    live_pot_adjusted = Signal(str, int)
+    live_wire_probed = Signal(object)
     component_open_requested = Signal(str)
     pcb_probe_requested = Signal(object)
     symbol_placed = Signal(str)
@@ -368,13 +370,10 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             draft = self.placement_preview.component if self.placement_preview is not None else None
             self.place_symbol_at(self.placing, point, draft=draft)
         elif self.tool == "select":
+            if handle_live_scene_click(self, position, event):
+                event.accept()
+                return
             hits = self.items(position)
-            if self.live_sim_active:
-                comp = next((i for i in hits if isinstance(i, ComponentItem) and i.component.kind in {"switch", "button"}), None)
-                if comp is not None:
-                    self.live_switch_toggled.emit(comp.component.ref)
-                    event.accept()
-                    return
             handle = next((item for item in hits if item in self.handles), None)
             if handle is not None:
                 item, index, segment = self.handles[handle]

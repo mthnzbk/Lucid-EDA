@@ -2,7 +2,7 @@ from math import log10
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
 TRACE_COLORS = ("#0d7398", "#d95f02", "#1b9e77", "#7570b3", "#e7298a", "#a6761d")
@@ -212,3 +212,27 @@ class BodePlot(QWidget):
         painter.setPen(self.palette().text().color())
         painter.drawText(QPointF(frame.left(), frame.bottom() + 16), f"{self.freqs[0]:.4g} Hz")
         painter.drawText(QPointF(frame.right() - 62, frame.bottom() + 16), f"{self.freqs[-1]:.4g} Hz")
+
+
+class LiveScopeDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Canlı Mini Osiloskop")
+        self.resize(560, 340)
+        layout = QVBoxLayout(self)
+        self.channel_label = QLabel("Bir tel seçmek için canlı simülasyonda kabloya tıklayın.")
+        layout.addWidget(self.channel_label)
+        self.plot = TracePlot()
+        layout.addWidget(self.plot, 1)
+        self.cursor_label = QLabel("")
+        self.plot.cursor_changed.connect(self.cursor_label.setText)
+        layout.addWidget(self.cursor_label)
+        self.all_btn = QPushButton("Tüm gerilim izlerini göster")
+        layout.addWidget(self.all_btn)
+
+    def update_traces(self, times, series, probed_name=None):
+        self.plot.set_traces(times, series)
+        if probed_name:
+            self.channel_label.setText(f"Prob: {probed_name}")
+        elif series:
+            self.channel_label.setText(f"{len(series)} iz gösteriliyor (tek tel için kabloya tıklayın)")

@@ -20,7 +20,9 @@ REGULATORS = {
     "ams1117_50": (5.0, 1.1, ("3", "1", "2")),
     "lm317": (1.25, 1.5, ("3", "1", "2")),
 }
-EXTRA_KINDS = POT_KINDS | set(OPAMP_PINS) | set(REGULATORS) | {"ne555", "ne556", "pc817", "triac", "lm2596_module"}
+EXTRA_KINDS = POT_KINDS | set(OPAMP_PINS) | set(REGULATORS) | {
+    "ne555", "ne556", "pc817", "triac", "lm2596_module", "voltmeter", "ammeter",
+}
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,11 @@ def pot_ratio(value: str) -> float:
 
 
 def build_extra_elements(part, path, name, wired, indices, elements, opamps, regs, timers):
+    if part.kind in {"voltmeter", "ammeter"}:
+        n1, n2 = indices[(path, Endpoint(part.ref, "1"))], indices[(path, Endpoint(part.ref, "2"))]
+        res = 10_000_000.0 if part.kind == "voltmeter" else 0.01
+        elements.append(Element(name, "resistor", (n1, n2), (res,)))
+        return True
     if part.kind in POT_KINDS:
         try:
             r_total = max(10.0, number(part.value.split()[0], 10_000.0))

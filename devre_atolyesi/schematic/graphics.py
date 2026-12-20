@@ -134,6 +134,8 @@ class ComponentItem(QGraphicsItem):
         self.live_glow: float = 0.0
         self.live_lit = None
         self.live_closed: bool | None = None
+        self.live_reading: str = ""
+        self.live_pot_pct: int | None = None
 
     def orient(self):
         component = self.component
@@ -251,6 +253,27 @@ class ComponentItem(QGraphicsItem):
         elif kind in {"switch", "button"} and self.live_closed is not None:
             badge_col = QColor("#1e8e5a") if self.live_closed else QColor("#9e3d32")
             self.marker_label(painter, "ON" if self.live_closed else "OFF", QRectF(-18, -32, 36, 12), badge_col, 8)
+        elif kind in {"potentiometer", "trimpot"} and self.live_pot_pct is not None:
+            self.marker_label(painter, f"%{self.live_pot_pct}", QRectF(-20, -34, 40, 12), QColor("#0d7398"), 8)
+        elif kind in {"voltmeter", "ammeter"}:
+            caption = self.live_reading or ("V" if kind == "voltmeter" else "A")
+            col = QColor("#7ef2c8") if self.live_reading else STROKE
+            if self.live_reading:
+                painter.save()
+                painter.setBrush(QColor("#18262e"))
+                painter.setPen(QPen(QColor("#0d7398"), 1))
+                painter.drawRoundedRect(QRectF(-26, -11, 52, 22), 4, 4)
+                painter.restore()
+            self.label(painter, caption, QRectF(-26, -11, 52, 22), col, 8 if self.live_reading else 12)
+        elif kind == "logic_probe":
+            val = self.live_reading or "?"
+            bg = QColor("#c9342a") if val == "1" else QColor("#2268b8") if val == "0" else QColor("#555d66")
+            painter.save()
+            painter.setBrush(bg)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawRoundedRect(QRectF(-12, -12, 24, 24), 3, 3)
+            painter.restore()
+            self.label(painter, val, QRectF(-12, -12, 24, 24), QColor("#ffffff"), 12)
         value = self.component.value
         if kind in {"ground", "vcc"}:
             self.marker_label(painter, "GND" if kind == "ground" else value, QRectF(-32, 10 if kind == "ground" else -22, 64, 14))

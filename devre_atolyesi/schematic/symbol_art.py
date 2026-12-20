@@ -304,6 +304,15 @@ def symbol_body(painter, kind):
     elif kind == "fuse":
         painter.drawRect(QRectF(-23, -7, 46, 14))
         line(painter, -48, 0, 48, 0)
+    elif kind in {"voltmeter", "ammeter"}:
+        dot(painter, 0, 0, 18)
+        line(painter, -48, 0, -18, 0)
+        line(painter, 18, 0, 48, 0)
+        line(painter, -32, -8, -24, -8)
+        line(painter, -28, -12, -28, -4)
+    elif kind == "logic_probe":
+        line(painter, -32, 0, -14, 0)
+        painter.drawRoundedRect(QRectF(-14, -14, 28, 28), 4, 4)
     elif kind == "crystal":
         painter.drawRect(QRectF(-6, -13, 12, 26))
         for side in (-1, 1):

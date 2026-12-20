@@ -61,7 +61,7 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
         for part in sheet.components.values():
             if (
                 part.kind in SCHEMATIC_MARKERS or part.kind in LOGIC_KINDS
-                or part.kind == "test_point" or part.options.source
+                or part.kind in {"test_point", "logic_probe"} or part.options.source
                 or variant in part.options.exclusions or part.ref not in wired_refs
             ):
                 continue

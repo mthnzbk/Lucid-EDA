@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from itertools import islice, product
 
 from ..reports import named_net, physical_id, physical_ref
-from ..schematic.model import Endpoint, SCHEMATIC_MARKERS
+from ..schematic.model import Endpoint, SCHEMATIC_MARKERS, VIRTUAL_INSTRUMENTS
 from .footprints import FOOTPRINTS, default_footprint
 from .model import Board, Net, PadRef, PlacedPart, hole_span, pad_dimensions, pad_position, point_in_polygon, rotate_point, validate_board
 
@@ -61,7 +61,7 @@ def physical_parts(network, variant=""):
     grouped = {}
     for path, sheet in network.pages.items():
         for part in sheet.components.values():
-            if part.kind in SCHEMATIC_MARKERS or part.options.source or variant in part.options.exclusions:
+            if part.kind in SCHEMATIC_MARKERS or part.kind in VIRTUAL_INSTRUMENTS or part.options.source or variant in part.options.exclusions:
                 continue
             grouped.setdefault(physical_id(path, part), []).append((path, sheet, part))
 
