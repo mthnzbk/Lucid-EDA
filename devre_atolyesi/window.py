@@ -351,7 +351,11 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
     def resolved_net_name(self, scene, endpoint):
         if endpoint is None:
             return ""
-        return named_net(scene.schematic, endpoint)
+        net = scene.schematic.net_at(endpoint)
+        for ep in sorted(net):
+            if label := scene.schematic.network_name(ep):
+                return label
+        return ""
 
     def sync_scene_view_options(self, scene, sheet_name=None):
         sheet = sheet_name or self.sheet_name

@@ -139,7 +139,7 @@ class PropertiesPanel(QFrame):
             net = scene.schematic.net_at(endpoint)
             if net:
                 pins = sorted(f"{ep.ref}.{ep.pin}" for ep in net if ep.pin)
-                net_name = named_net(scene.schematic, endpoint)
+                net_name = self.window.resolved_net_name(scene, endpoint)
                 preview = ", ".join(pins[:10])
                 if len(pins) > 10:
                     preview += f" … +{len(pins) - 10} pin"

@@ -191,7 +191,8 @@ def split_wire_to_labels(
             dx = GRID * 2
         return snap(origin[0] + dx, origin[1] + dy)
 
-    schematic.remove(set(), {wire})
+    if wire in schematic.wires:
+        schematic.wires.remove(wire)
     created = []
     for ep, pos, nbr in ((wire.start, p_start, next_p), (wire.end, p_end, prev_p)):
         lbl_pos = _offset_pos(pos, nbr)

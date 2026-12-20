@@ -1,0 +1,33 @@
+# 01 — Başlangıç ve Temel Arayüz
+
+## 1. Uygulamayı Çalıştırma
+
+Proje kök klasöründe sanal ortamı etkinleştirip uygulamayı başlatın:
+
+```powershell
+.venv\Scripts\python.exe main.py
+```
+
+Windows'ta konsol penceresi açmadan başlatmak için kök dizindeki `launch.pyw` dosyasını kullanabilirsiniz.
+
+## 2. Ana Sekmeler
+
+Uygulama açıldığında varsayılan **Uno R3 · PWM LED örneği** yüklenir ve üstte üç ana sekme görünür:
+
+- **Devre Tasarımı:** Şematik çizim, bileşen kütüphanesi ve elektriksel kural denetimi (ERC).
+- **Baskı Devre:** Yalnızca 2 bakır katmanlı (`F.Cu` üst, `B.Cu` alt) PCB yerleşimi, yol çizimi ve DRC.
+- **3B Görünüm:** Kartın, bakır yolların ve ekli 3B modellerin etkileşimli 3B önizlemesi.
+
+## 3. Temel Gezinme ve Proje Kısayolları
+
+| İşlem | Kısayol |
+| :--- | :--- |
+| Yeni proje / Aç / Kaydet | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
+| Farklı kaydet | `Ctrl+Shift+S` |
+| Geri al / Yinele | `Ctrl+Z` / `Ctrl+Y` |
+| Kopyala / Yapıştır / Çoğalt | `Ctrl+C` / `Ctrl+V` / `Ctrl+D` |
+| Arama / Net / Kontrol paneli | `Ctrl+F` |
+| Görünümü sığdır | `F` |
+| Yakınlaştır / Kaydır | Fare tekerleği / Orta tuş sürükle |
+
+> **Sonraki adım:** [02 — Devre Tasarımı](02-devre-tasarimi.md)

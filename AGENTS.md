@@ -5,15 +5,16 @@ PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülas
 ## Ortam ve Giriş Noktaları
 - **Sanal ortam:** `.venv` (`--system-site-packages --without-pip` ile hafif kurulum, global Python 3.15 PySide6 6.12.1'i kullanır; `uv` ile paket kopyalama yapma).
 - **Paket tanımı:** `pyproject.toml` (`PySide6>=6.8,<7` + `[tool.uv] managed = false`; `pyside6-mcp` kesinlikle eklenmez).
-- **Giriş:** Kökte `main.py` (uygulama) ve `launch.pyw` (Windows GUI başlatıcı).
+- **Giriş:** Kökte `main.py` (uygulama), `launch.pyw` (Windows GUI başlatıcı), `build_nuitka.py` (Nuitka derleme betiği) ve `installer.iss` (Inno Setup kurulum betiği).
 - **Testler:** `.venv\Scripts\python.exe -m unittest discover -s tests -v`
 
 ## Mimari Harita
-- `main.py`, `launch.pyw` — Kök giriş noktaları.
-- `devre_atolyesi/window.py` — `MainWindow` (+ `window_pcb.py`, `window_project.py`, `workspace_tools.py`, `inspector_tools.py`, `symbol_tools.py`, `advanced_tools.py`, `hierarchy_tools.py`).
+- `main.py`, `launch.pyw`, `build_nuitka.py`, `installer.iss` — Kök giriş noktaları ve paketleme/kurulum betikleri.
+- `docs/` — Tutorial mantığıyla hazırlanmış kullanım belgeleri (`README.md`, `01-baslangic.md`..`05-paketleme-ve-kurulum.md`).
+- `devre_atolyesi/window.py` — `MainWindow` (+ `window_pcb.py`, `window_project.py`, `properties_panel.py`, `workspace_tools.py`, `inspector_tools.py`, `symbol_tools.py`, `advanced_tools.py`, `hierarchy_tools.py`).
 - `devre_atolyesi/project.py`, `outputs.py`, `reports.py`, `recovery.py` — `.devre` SQLite/plist formatı, ERC, BOM/PDF/PNG/CSV, kurtarma.
 - `devre_atolyesi/simulation_dialog.py`, `symbol_editor.py`, `component_fields.py` — Simülasyon arayüzü, sembol editörü, bileşen alanları.
-- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `packages.py`), çizim/editör (`symbol_art.py`, `graphics.py`, `scene_routing.py`, `view.py`, `editor.py`), simülasyon (`sim_models.py`, `simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
+- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `packages.py`), çizim/editör (`symbol_art.py`, `graphics.py`, `scene_routing.py`, `wire_assist.py`, `annotate.py`, `quick_add.py`, `view.py`, `editor.py`), simülasyon (`sim_models.py`, `simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
 - `devre_atolyesi/pcb/` — Model/DRC (`schema.py`, `geometry.py`, `drc.py`, `model.py` facade), editör (`editor_helpers.py`, `view_render.py`, `view_interaction.py`, `view.py`, `editor.py`), otomatik yönlendirme (`autorouter.py`), kılıflar (`footprints.py`, `footprint_library.py`, `footprint_editor.py`, `assignment_dialog.py`), üretim/CAM (`fabrication.py`, `cam_reader.py`, `cam_viewer.py`), ayarlar (`settings_dialog.py`, `length_tuning.py`, `connectivity.py`).
 - `devre_atolyesi/preview3d/` — `QPainter` 3B projeksiyon (`geometry.py`, `canvas.py`, `view.py`) ve OBJ/STL/glTF/GLB/STEP yükleyici (`gltf.py`, `mesh.py`).
 - `tests/` — `test_regressions.py`, `test_pcb_and_ui.py`.
