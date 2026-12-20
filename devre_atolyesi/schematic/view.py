@@ -2,6 +2,10 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QGraphicsView
 
+from .model import snap
+from .quick_add import SYMBOL_MIME
+
+
 class SchematicView(QGraphicsView):
     def __init__(self, scene, parent=None):
         super().__init__(scene, parent)
@@ -13,6 +17,7 @@ class SchematicView(QGraphicsView):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setMouseTracking(True)
         self.viewport().setMouseTracking(True)
+        self.setAcceptDrops(True)
         self.pan_position: QPoint | None = None
 
     def update_cursor(self, tool):
@@ -75,3 +80,24 @@ class SchematicView(QGraphicsView):
             event.accept()
             return
         super().mouseReleaseEvent(event)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasFormat(SYMBOL_MIME):
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasFormat(SYMBOL_MIME):
+            event.acceptProposedAction()
+        else:
+            super().dragMoveEvent(event)
+
+    def dropEvent(self, event):
+        if event.mimeData().hasFormat(SYMBOL_MIME):
+            kind = bytes(event.mimeData().data(SYMBOL_MIME)).decode("utf-8", errors="ignore")
+            point = snap(*self.mapToScene(event.position().toPoint()).toTuple())
+            self.scene().place_symbol_at(kind, point)
+            event.acceptProposedAction()
+        else:
+            super().dropEvent(event)

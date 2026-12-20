@@ -2,6 +2,7 @@ import plistlib
 from pathlib import Path
 
 from PySide6.QtCore import QMimeData, QStandardPaths, Qt
+from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog, QHBoxLayout,
     QInputDialog, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QTableWidget,
@@ -77,6 +78,26 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         schematic_menu.addAction("Kullanılmayan pin [X]", lambda: self.activate_tool("no_connect"))
         schematic_menu.addAction("Şema notu [T]", lambda: self.activate_tool("note"))
         schematic_menu.addAction("Özel sembol çiz…", self.create_symbol)
+        schematic_menu.addAction("Hızlı bileşen ekle… [A]", self.open_quick_add)
+        schematic_menu.addAction("Referansları otomatik numaralandır…", self.run_annotate)
+        view_menu = schematic_menu.addMenu("Görünüm")
+        grid_group = QActionGroup(view_menu)
+        for style, title in (("dots", "Izgara: Nokta"), ("lines", "Izgara: Çizgi"), ("none", "Izgara: Gizli")):
+            act = view_menu.addAction(title, lambda _checked=False, s=style: self.set_grid_style(s))
+            act.setCheckable(True)
+            act.setChecked(style == self.grid_style)
+            grid_group.addAction(act)
+        view_menu.addSeparator()
+        bridges = view_menu.addAction("Kablo kesişim köprüleri", self.toggle_wire_bridges)
+        bridges.setCheckable(True)
+        bridges.setChecked(self.show_wire_bridges)
+        labels = view_menu.addAction("Kablo üzerinde net adları", self.toggle_wire_labels)
+        labels.setCheckable(True)
+        labels.setChecked(self.show_wire_labels)
+        frame = view_menu.addAction("Pafta çerçevesi ve başlık bloğu", self.toggle_title_block)
+        frame.setCheckable(True)
+        frame.setChecked(self.show_title_block)
+        schematic_menu.addSeparator()
         schematic_menu.addAction("Özel sembolü düzenle…", self.edit_symbol)
         schematic_menu.addAction("Projedeki sembolü kütüphaneye al…", self.collect_project_symbol)
         schematic_menu.addAction("Seçili bileşeni değiştir…", self.replace_component)

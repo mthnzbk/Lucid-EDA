@@ -14,6 +14,10 @@ from .model import (
 )
 from .scene_routing import RouteDrag, SceneRoutingMixin, SchematicEdit, path_through
 from .view import SchematicView
+from .wire_assist import (
+    adjust_attached_wires, auto_connect_touching_pins, build_wire_path_with_bridges,
+    draw_schematic_background, insert_component_on_wire, wire_crossings,
+)
 
 WIRE_HINT = "Kabloyu başlatmak için pine, bağlantı noktasına veya kabloya tıkla."
 NET_HINT = "Bağlı hattı vurgulamak için bir pine, kabloya veya bağlantı noktasına tıkla."
@@ -28,6 +32,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
     note_edit_requested = Signal(str)
     component_open_requested = Signal(str)
     pcb_probe_requested = Signal(object)
+    symbol_placed = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,6 +50,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         self.route_drag: RouteDrag | None = None
         self.placement_preview: ComponentItem | None = None
         self.net_resolver = lambda endpoint: self.schematic.net_at(endpoint)
+        self.net_name_resolver = lambda endpoint: ""
         self.reserved_refs = set
         self.default_net_scope = lambda: "global"
         self.tool = "select"
@@ -52,6 +58,14 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         self.route_start: WireTarget | None = None
         self.highlight_seed: Endpoint | None = None
         self.corners: list[Point] = []
+        self.wire_vertical_first = False
+        self.last_pointer_pos: QPointF | None = None
+        self.grid_style = "dots"
+        self.show_wire_bridges = True
+        self.show_wire_labels = False
+        self.show_title_block = False
+        self.title_block_info: dict | None = None
+        self.drag_pin_snapshot: dict[str, dict[str, Point]] = {}
         self.create_preview()
         self.selectionChanged.connect(self.refresh_handles)
 
@@ -180,6 +194,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
 
     def clear_route(self):
         self.route_start = None
+        self.wire_vertical_first = False
         self.corners.clear()
         self.preview.setPath(QPainterPath())
         self.markers.setPath(QPainterPath())
@@ -259,88 +274,26 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
                 item = JunctionItem(ref, position)
                 self.junction_items[ref] = item
                 self.addItem(item)
+        self.refresh_wire_paths()
+
+    def refresh_wire_paths(self):
+        for item in self.connections.values():
+            self.update_wire(item)
 
     def update_wire(self, item: WireItem):
-        item.setPath(path_through(self.schematic.route_points(item.wire)))
+        points = self.schematic.route_points(item.wire)
+        if self.show_wire_bridges:
+            crossings = wire_crossings(self.schematic, item.wire)
+            item.setPath(build_wire_path_with_bridges(points, crossings) if crossings else path_through(points))
+        else:
+            item.setPath(path_through(points))
+        item.net_label = self.net_name_resolver(item.wire.start) if self.show_wire_labels else ""
+        item.update()
 
     def update_component_wires(self, ref: str):
         for wire, item in self.connections.items():
             if ref in (wire.start.ref, wire.end.ref):
                 self.update_wire(item)
-
-    def rotate_selection(self):
-        if self.placement_preview is not None:
-            preview = self.placement_preview
-            preview.component.rotation = (preview.component.rotation + 90) % 360
-            preview.orient()
-            return
-        parts = [item for item in self.selectedItems() if isinstance(item, ComponentItem)]
-        for item in parts:
-            item.component.rotation = (item.component.rotation + 90) % 360
-            item.orient()
-            self.update_component_wires(item.component.ref)
-        self.commit_edit("Döndürme")
-
-    def mirror_selection(self, axis: str):
-        for item in self.selectedItems():
-            if isinstance(item, ComponentItem):
-                if axis == "x":
-                    item.component.mirror_x = not item.component.mirror_x
-                else:
-                    item.component.mirror_y = not item.component.mirror_y
-                item.orient()
-                self.update_component_wires(item.component.ref)
-        self.commit_edit("Aynalama")
-
-    def align_selection(self, axis: int, distribute: bool = False):
-        parts = sorted(
-            (item for item in self.selectedItems() if isinstance(item, ComponentItem)),
-            key=lambda item: item.component.position[axis],
-        )
-        if len(parts) < (3 if distribute else 2):
-            self.hint.emit("Bu işlem için daha fazla bileşen seç.")
-            return
-        first, last = parts[0].component.position[axis], parts[-1].component.position[axis]
-        step = max(GRID, round((last - first) / ((len(parts) - 1) * GRID)) * GRID) if distribute else 0
-        for index, item in enumerate(parts):
-            position = list(item.component.position)
-            position[axis] = first + index * step
-            item.setPos(*snap(*position))
-        self.commit_edit("Bileşenleri dağıtma" if distribute else "Bileşenleri hizalama")
-
-    def delete_selection(self):
-        items = self.selectedItems()
-        if not items:
-            return
-        refs = {item.component.ref for item in items if isinstance(item, ComponentItem)}
-        junctions = {item.endpoint.ref for item in items if isinstance(item, JunctionItem)}
-        wires = {item.wire for item in items if isinstance(item, WireItem)}
-        notes = {item.key for item in items if isinstance(item, NoteItem)}
-        self.clear_route()
-        self.cancel_route_drag()
-        self.schematic.remove(refs | junctions, wires)
-        self.sync_wiring()
-        for ref in refs:
-            self.removeItem(self.parts.pop(ref))
-        for key in notes:
-            del self.schematic.notes[key]
-            self.removeItem(self.notes.pop(key))
-        self.refresh_handles()
-        self.commit_edit("Silme")
-
-    def change_value(self, item: ComponentItem, value: str):
-        item.component.value = value
-        if item.component.kind == "net_label":
-            item.setToolTip(value)
-        item.update()
-        self.commit_edit("Değer düzenleme")
-
-    def toggle_unused(self, endpoint: Endpoint):
-        if any(endpoint in wire.endpoints for wire in self.schematic.wires):
-            self.hint.emit("Kablo bağlı olan bir pin kullanılmıyor olarak işaretlenemez.")
-            return
-        self.schematic.no_connect.symmetric_difference_update({endpoint})
-        self.commit_edit("Kullanılmayan pin işareti")
 
     def edit_component(self, ref: str, new_ref: str, value: str, tolerance: str, part_number: str, options=None):
         part = self.schematic.components[ref]
@@ -368,6 +321,31 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         self.commit_edit("Bileşen özelliklerini düzenleme")
 
 
+    def place_symbol_at(self, kind: str, point: Point, *, draft: Component | None = None):
+        if kind not in self.schematic.symbols and kind in self.available_symbols:
+            self.schematic.symbols[kind] = self.available_symbols[kind]
+        if draft is not None and draft.options.package:
+            names = self.schematic.components.keys() | self.schematic.junctions.keys() | self.schematic.notes.keys() | self.reserved_refs()
+            if any(name.casefold() == draft.ref.casefold() for name in names):
+                self.set_tool("select")
+                self.hint.emit(f"Birim yerleştirilemedi · {draft.ref} zaten kullanılıyor.")
+                return
+            part = replace(draft, position=point)
+            self.schematic.components[part.ref] = part
+        else:
+            part = self.schematic.place(kind, point, self.reserved_refs())
+            if draft is not None:
+                part.rotation = draft.rotation
+        if part.kind in {"net_label", "sheet_port", "bus", "bus_tap"}:
+            part.options = replace(part.options, scope=self.default_net_scope())
+        item = self.add_part(part)
+        if insert_component_on_wire(self.schematic, part) or auto_connect_touching_pins(self.schematic, part.ref):
+            self.sync_wiring()
+        self.set_tool("select")
+        item.setSelected(True)
+        self.symbol_placed.emit(kind)
+        self.commit_edit("Bileşen yerleştirme")
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.RightButton:
             if self.tool != "select" or self.route_drag is not None:
@@ -384,27 +362,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         if self.tool == "place":
             point = snap(position.x(), position.y())
             draft = self.placement_preview.component if self.placement_preview is not None else None
-            if self.placing not in self.schematic.symbols and self.placing in self.available_symbols:
-                self.schematic.symbols[self.placing] = self.available_symbols[self.placing]
-            if draft is not None and draft.options.package:
-                names = self.schematic.components.keys() | self.schematic.junctions.keys() | self.schematic.notes.keys() | self.reserved_refs()
-                if any(name.casefold() == draft.ref.casefold() for name in names):
-                    self.set_tool("select")
-                    self.hint.emit(f"Birim yerleştirilemedi · {draft.ref} zaten kullanılıyor.")
-                    event.accept()
-                    return
-                part = replace(draft, position=point)
-                self.schematic.components[part.ref] = part
-            else:
-                part = self.schematic.place(self.placing, point, self.reserved_refs())
-                if draft is not None:
-                    part.rotation = draft.rotation
-            if part.kind in {"net_label", "sheet_port", "bus", "bus_tap"}:
-                part.options = replace(part.options, scope=self.default_net_scope())
-            item = self.add_part(part)
-            self.set_tool("select")
-            item.setSelected(True)
-            self.commit_edit("Bileşen yerleştirme")
+            self.place_symbol_at(self.placing, point, draft=draft)
         elif self.tool == "select":
             hits = self.items(position)
             handle = next((item for item in hits if item in self.handles), None)
@@ -418,6 +376,13 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             if pin is None or any(isinstance(item, (JunctionItem, NoteItem)) for item in hits):
                 item = next((hit for hit in hits if isinstance(hit, (WireItem, ComponentItem, JunctionItem, NoteItem))), None)
                 super().mousePressEvent(event)
+                self.drag_pin_snapshot = {
+                    sel.component.ref: {
+                        p.key: self.schematic.position_of(Endpoint(sel.component.ref, p.key))
+                        for p in sel.symbol.pins
+                    }
+                    for sel in self.selectedItems() if isinstance(sel, ComponentItem)
+                }
                 if isinstance(item, WireItem):
                     self.inspect_net(item.wire.start)
                 else:
@@ -448,6 +413,13 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             return
         super().mouseReleaseEvent(event)
         if event.button() == Qt.MouseButton.LeftButton:
+            if self.drag_pin_snapshot:
+                for ref, old_pins in self.drag_pin_snapshot.items():
+                    if ref in self.schematic.components:
+                        adjust_attached_wires(self.schematic, ref, old_pins)
+                        auto_connect_touching_pins(self.schematic, ref)
+                self.drag_pin_snapshot.clear()
+                self.sync_wiring()
             self.commit_edit("Taşıma")
             self.refresh_handles()
 
@@ -487,13 +459,9 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         super().mouseDoubleClickEvent(event)
 
     def drawBackground(self, painter, rect):
-        painter.fillRect(rect, PAPER)
-        step = GRID if painter.worldTransform().m11() >= 0.64 else GRID * 4
-        left = math.floor(rect.left() / step) * step
-        top = math.floor(rect.top() / step) * step
-        painter.setPen(QPen(QColor("#d6c9a5"), 1.4))
-        for x in range(left, math.ceil(rect.right()), step):
-            for y in range(top, math.ceil(rect.bottom()), step):
-                painter.drawPoint(QPointF(x, y))
+        draw_schematic_background(
+            painter, rect, grid_style=self.grid_style,
+            title_block=self.title_block_info if self.show_title_block else None,
+        )
 
 

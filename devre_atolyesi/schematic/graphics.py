@@ -45,6 +45,14 @@ class PinItem(QGraphicsItem):
 
     def hoverEnterEvent(self, event):
         self.hovered = True
+        scene = self.scene()
+        if scene is not None and hasattr(scene, "net_name_resolver"):
+            net = scene.net_name_resolver(self.endpoint)
+            pin = self.parentItem().symbol.pins[[p.key for p in self.parentItem().symbol.pins].index(self.endpoint.pin)]
+            base = f"{self.endpoint.ref} · {pin.label or pin.key} · {PIN_ROLES[pin.role]}"
+            info = f"{base} · Net: {net}" if net else base
+            self.setToolTip(info)
+            scene.hint.emit(info)
         self.update()
 
     def hoverLeaveEvent(self, event):
@@ -418,6 +426,7 @@ class WireItem(QGraphicsPathItem):
         self.wire = wire
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.highlighted = False
+        self.net_label = ""
 
     def shape(self):
         stroker = QPainterPathStroker()
@@ -440,3 +449,10 @@ class WireItem(QGraphicsPathItem):
             pen.setWidthF(3.4)
         painter.setPen(pen)
         painter.drawPath(self.path())
+        if self.net_label:
+            points = self.scene().schematic.route_points(self.wire) if self.scene() else []
+            if len(points) >= 2:
+                best = max(zip(points, points[1:]), key=lambda s: abs(s[1][0] - s[0][0]) + abs(s[1][1] - s[0][1]))
+                mx, my = (best[0][0] + best[1][0]) / 2, (best[0][1] + best[1][1]) / 2
+                rect = QRectF(mx - 42, my - 13, 84, 12)
+                text(painter, self.net_label, rect, NET_HIGHLIGHT if self.highlighted else TEXT, 9)

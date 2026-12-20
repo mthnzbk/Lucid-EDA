@@ -165,6 +165,13 @@ chip("ams1117_33", "AMS1117-3.3", POWER, "GND OUT IN", package="SOT-223", power_
 panel("lm2596_module", "LM2596 DC-DC düşürücü modül", POWER,
       (("VIN_P", "IN+"), ("VIN_N", "IN−")), (("VOUT_P", "OUT+"), ("VOUT_N", "OUT−")),
       value="LM2596 modül", power_in=("VIN_P",), power_out=("VOUT_P",))
+chip("ams1117_50", "AMS1117-5.0", POWER, "GND OUT IN", package="SOT-223", power_in=("IN",), power_out=("OUT",))
+panel("usb_c", "USB-C (güç ve USB 2.0)", CONNECTIONS,
+      ("GND1", "VBUS1", "CC1", "D+", "D-", "SBU1"), ("GND2", "VBUS2", "CC2", "SBU2", "SHIELD"),
+      prefix="J", value="USB-C", io=("D+", "D-", "CC1", "CC2"), power_out=("VBUS1", "VBUS2"))
+panel("usb_micro", "Micro-USB B", CONNECTIONS,
+      ("VBUS", "D-", "D+", "ID", "GND"), ("SHIELD",), prefix="J", value="Micro-USB", io=("D-", "D+"), power_out=("VBUS",))
+panel("switch_spdt", "Sürgülü anahtar (SPDT)", CONNECTIONS, ("COM",), ("NO", "NC"), prefix="SW", value="SPDT")
 
 chip("ne555", "NE555", TIMERS, "GND TRIG OUT RESET CTRL THRES DISCH VCC", package="DIP-8",
      inputs=("TRIG", "RESET", "CTRL", "THRES"), outputs=("OUT",), open_drain=("DISCH",))
@@ -205,11 +212,24 @@ chip("tl072", "TL072", ANALOG, "1OUT 1IN− 1IN+ V- 2IN+ 2IN− 2OUT V+", packag
      inputs=("1IN+", "1IN−", "2IN+", "2IN−"), outputs=("1OUT", "2OUT"))
 chip("mcp3008", "MCP3008", ANALOG, "CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7 DGND /CS DIN DOUT CLK AGND VREF VDD", package="DIP-16",
      inputs=tuple(f"CH{i}" for i in range(8)) + ("/CS", "DIN", "CLK"), outputs=("DOUT",), power_in=("VREF",))
+panel("ina219", "INA219 akım/gerilim sensörü (I²C)", ANALOG, ("VIN+", "VIN-", "VCC", "GND"), ("SCL", "SDA"),
+      value="INA219", inputs=("SCL",), io=("SDA",))
+panel("acs712", "ACS712 Hall akım sensörü", ANALOG, ("IP+", "IP-"), ("VCC", "VIOUT", "GND"),
+      value="ACS712", outputs=("VIOUT",))
+chip("ds18b20", "DS18B20", ANALOG, "GND DQ VDD", package="TO-92", io=("DQ",))
+panel("bme280", "BME280 basınç/sıcaklık sensörü", INTERFACES, ("VCC", "GND", "SCL", "SDA"), ("CSB", "SDO"),
+      value="BME280", inputs=("SCL", "CSB"), io=("SDA", "SDO"))
+panel("ws2812b", "WS2812B RGB LED", DISPLAYS, ("VDD", "DIN"), ("DOUT", "VSS"),
+      prefix="D", value="WS2812B", inputs=("DIN",), outputs=("DOUT",))
 
 chip("uln2003a", "ULN2003A", DRIVERS, "IN1 IN2 IN3 IN4 IN5 IN6 IN7 GND COM OUT7 OUT6 OUT5 OUT4 OUT3 OUT2 OUT1",
      package="DIP-16", inputs=tuple(f"IN{i}" for i in range(1, 8)), open_drain=tuple(f"OUT{i}" for i in range(1, 8)))
 chip("l293d", "L293D", DRIVERS, "1_2EN 1A 1Y GND GND 2Y 2A VCC2 3_4EN 3A 3Y GND GND 4Y 4A VCC1", package="DIP-16",
      inputs=("1_2EN", "3_4EN", "1A", "2A", "3A", "4A"), outputs=("1Y", "2Y", "3Y", "4Y"))
+chip("tc4427", "TC4427", DRIVERS, "NC INA GND INB OUTB VDD OUTA NC", package="DIP-8",
+     inputs=("INA", "INB"), outputs=("OUTA", "OUTB"))
+chip("ir2110", "IR2110", DRIVERS, "LO COM VCC NC VS VB HO NC VDD HIN SD LIN VSS NC", package="DIP-14",
+     inputs=("HIN", "SD", "LIN"), outputs=("LO", "HO"))
 chip("pc817", "PC817", INTERFACES, "A K E C", package="DIP-4")
 chip("max232", "MAX232", INTERFACES, "C1+ VS+ C1− C2+ C2− VS− T2OUT R2IN R2OUT T2IN T1IN R1OUT R1IN T1OUT GND VCC",
      package="DIP-16", inputs=("R2IN", "T2IN", "T1IN", "R1IN"), outputs=("T2OUT", "R2OUT", "R1OUT", "T1OUT"))

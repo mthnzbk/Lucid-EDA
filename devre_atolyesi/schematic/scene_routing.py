@@ -4,14 +4,15 @@ from itertools import pairwise
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QBrush, QPainterPath, QPen, QUndoCommand
-from PySide6.QtWidgets import QMenu, QMessageBox
+from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox
 
 from .graphics import PAPER, SELECTION, ComponentItem, JunctionItem, NoteItem, PinItem, WireItem
 from .model import (
-    GRID, Endpoint, Point, Schematic, Wire, WireTap, WireTarget, on_segment,
+    Endpoint, GRID, Point, Schematic, Wire, WireTap, WireTarget, on_segment,
     remove_route_corner, reshape_route, simplify_route, snap, wire_points,
 )
 from .routing import suggest_route
+from .wire_assist import elbow_corners, split_wire_to_labels as split_wire_helper
 
 def path_through(points: list[Point]) -> QPainterPath:
     path = QPainterPath(QPointF(*points[0]))
@@ -161,11 +162,14 @@ class SceneRoutingMixin:
             routes[menu.addAction("Köşeyi kaldır")] = tuple(updated[1:-1]), "Kablo köşesini kaldırma"
         if wire.corners:
             routes[menu.addAction("Kablo yolunu sıfırla")] = (), "Kablo yolunu sıfırlama"
+        split_label = menu.addAction("Net etiketine böl…")
         suggest = menu.addAction("Güzergâh öner…")
 
         def apply_route(action):
             if action in routes and self.connections.get(wire) is item:
                 self.set_wire_route(item, *routes[action])
+            if action == split_label:
+                QTimer.singleShot(0, lambda: self.split_wire_to_labels(wire) if self.connections.get(wire) is item else None)
             if action == suggest:
                 QTimer.singleShot(0, lambda: self.offer_route(wire, item) if self.connections.get(wire) is item else None)
 
@@ -236,12 +240,37 @@ class SceneRoutingMixin:
                         return None
         return nearest
 
+    def split_wire_to_labels(self, wire: Wire):
+        owner = self.views()[0] if self.views() else None
+        suggested = self.net_name_resolver(wire.start) or "NET1"
+        name, ok = QInputDialog.getText(owner, "Kabloyu net etiketine böl", "Net etiketi adı:", text=suggested)
+        if not ok:
+            return
+        name = name.strip()
+        if not name or len(name) > 80:
+            self.hint.emit("Geçerli bir net etiketi adı girin.")
+            return
+        split_wire_helper(self.schematic, wire, name, self.reserved_refs(), self.default_net_scope())
+        self.draw_schematic(self.schematic)
+        self.commit_edit("Kabloyu net etiketine böl")
+
+    def toggle_wire_elbow(self):
+        if self.tool != "wire" or self.route_start is None:
+            return
+        self.wire_vertical_first = not self.wire_vertical_first
+        mode = "Dikey → Yatay" if self.wire_vertical_first else "Yatay → Dikey"
+        self.hint.emit(f"Kablo dirsek yönü: {mode} (Space ile değiştir)")
+        if self.last_pointer_pos is not None:
+            self.preview_route(self.last_pointer_pos, self.wire_target_at(self.last_pointer_pos))
+
     def preview_route(self, position: QPointF, target: WireTarget | None):
+        self.last_pointer_pos = position
         markers = QPainterPath()
         if self.route_start is not None:
             start = self.schematic.target_position(self.route_start)
             end = self.schematic.target_position(target) if target is not None else snap(position.x(), position.y())
             corners = self.schematic.branch_corners(self.route_start, target if target is not None else end, tuple(self.corners))
+            corners = elbow_corners(start, end, corners, self.wire_vertical_first)
             self.preview.setPath(path_through(wire_points(start, end, corners)))
             radius = 2.6 if (
                 isinstance(self.route_start, Endpoint) and self.route_start.pin
@@ -266,10 +295,14 @@ class SceneRoutingMixin:
                 self.corners.append(corner)
         elif target != self.route_start:
             try:
-                self.schematic.connect_route(self.route_start, target, tuple(self.corners))
+                start = self.schematic.target_position(self.route_start)
+                end = self.schematic.target_position(target)
+                corners = elbow_corners(start, end, tuple(self.corners), self.wire_vertical_first)
+                self.schematic.connect_route(self.route_start, target, corners)
             except (KeyError, ValueError) as error:
                 self.hint.emit(str(error))
             else:
+                self.wire_vertical_first = False
                 self.sync_wiring()
                 self.set_tool("select")
                 self.commit_edit("Kablo ekleme")
@@ -277,3 +310,76 @@ class SceneRoutingMixin:
                 return
         self.preview_route(position, target)
 
+    def rotate_selection(self):
+        if self.placement_preview is not None:
+            preview = self.placement_preview
+            preview.component.rotation = (preview.component.rotation + 90) % 360
+            preview.orient()
+            return
+        parts = [item for item in self.selectedItems() if isinstance(item, ComponentItem)]
+        for item in parts:
+            item.component.rotation = (item.component.rotation + 90) % 360
+            item.orient()
+            self.update_component_wires(item.component.ref)
+        self.commit_edit("Döndürme")
+
+    def mirror_selection(self, axis: str):
+        for item in self.selectedItems():
+            if isinstance(item, ComponentItem):
+                if axis == "x":
+                    item.component.mirror_x = not item.component.mirror_x
+                else:
+                    item.component.mirror_y = not item.component.mirror_y
+                item.orient()
+                self.update_component_wires(item.component.ref)
+        self.commit_edit("Aynalama")
+
+    def align_selection(self, axis: int, distribute: bool = False):
+        parts = sorted(
+            (item for item in self.selectedItems() if isinstance(item, ComponentItem)),
+            key=lambda item: item.component.position[axis],
+        )
+        if len(parts) < (3 if distribute else 2):
+            self.hint.emit("Bu işlem için daha fazla bileşen seç.")
+            return
+        first, last = parts[0].component.position[axis], parts[-1].component.position[axis]
+        step = max(GRID, round((last - first) / ((len(parts) - 1) * GRID)) * GRID) if distribute else 0
+        for index, item in enumerate(parts):
+            position = list(item.component.position)
+            position[axis] = first + index * step
+            item.setPos(*snap(*position))
+        self.commit_edit("Bileşenleri dağıtma" if distribute else "Bileşenleri hizalama")
+
+    def delete_selection(self):
+        items = self.selectedItems()
+        if not items:
+            return
+        refs = {item.component.ref for item in items if isinstance(item, ComponentItem)}
+        junctions = {item.endpoint.ref for item in items if isinstance(item, JunctionItem)}
+        wires = {item.wire for item in items if isinstance(item, WireItem)}
+        notes = {item.key for item in items if isinstance(item, NoteItem)}
+        self.clear_route()
+        self.cancel_route_drag()
+        self.schematic.remove(refs | junctions, wires)
+        self.sync_wiring()
+        for ref in refs:
+            self.removeItem(self.parts.pop(ref))
+        for key in notes:
+            del self.schematic.notes[key]
+            self.removeItem(self.notes.pop(key))
+        self.refresh_handles()
+        self.commit_edit("Silme")
+
+    def change_value(self, item: ComponentItem, value: str):
+        item.component.value = value
+        if item.component.kind == "net_label":
+            item.setToolTip(value)
+        item.update()
+        self.commit_edit("Değer düzenleme")
+
+    def toggle_unused(self, endpoint: Endpoint):
+        if any(endpoint in wire.endpoints for wire in self.schematic.wires):
+            self.hint.emit("Kablo bağlı olan bir pin kullanılmıyor olarak işaretlenemez.")
+            return
+        self.schematic.no_connect.symmetric_difference_update({endpoint})
+        self.commit_edit("Kullanılmayan pin işareti")

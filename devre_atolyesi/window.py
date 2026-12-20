@@ -1,15 +1,18 @@
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, QTimer, Qt
-from PySide6.QtGui import QAction, QKeySequence, QShortcut, QUndoGroup
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut, QUndoGroup
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow,
-    QMessageBox, QPushButton, QSplitter, QTabWidget, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget,
+    QMessageBox, QPushButton, QSplitter, QTabWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from . import project as project_file
 from .component_fields import ComponentFields
+from .properties_panel import PropertiesPanel
+from .reports import named_net
+from .schematic.annotate import AnnotateDialog, annotate_pages
+from .schematic.quick_add import PaletteTree, QuickAddDialog
 from .pcb.assignment_dialog import FootprintDialog
 from .pcb.connectivity import board_from_schematic, physical_parts, resolve_footprint, schematic_changes
 from .pcb.editor import PcbEditor
@@ -51,6 +54,11 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         self.pcb_error = ""
         self.footprints_error = ""
         self.custom_footprints = {}
+        self.recent_symbols: list[str] = []
+        self.grid_style = "dots"
+        self.show_wire_bridges = True
+        self.show_wire_labels = False
+        self.show_title_block = False
         self.undo_group.addStack(self.pcb.history)
 
         self.tabs = QTabWidget()
@@ -121,7 +129,8 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         search.setPlaceholderText("Bileşen ara")
         search.setAccessibleName("Bileşen ara")
         layout.addWidget(search)
-        self.palette = QTreeWidget()
+        self.palette = PaletteTree()
+        self.palette.setDragEnabled(True)
         self.palette.setHeaderHidden(True)
         self.palette.setAccessibleName("Bileşen kütüphanesi")
         self.palette.setUniformRowHeights(True)
@@ -134,8 +143,16 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
 
     def refresh_palette(self):
         self.palette.clear()
+        symbols = self.palette_symbols()
+        recent = [key for key in self.recent_symbols if key in symbols]
+        if recent:
+            recent_group = QTreeWidgetItem(self.palette, ["Son kullanılanlar"])
+            recent_group.setFlags(recent_group.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+            for key in recent:
+                item = QTreeWidgetItem(recent_group, [symbols[key].name])
+                item.setData(0, Qt.ItemDataRole.UserRole, key)
         groups = {}
-        for key, symbol in self.palette_symbols().items():
+        for key, symbol in symbols.items():
             group = groups.get(symbol.group)
             if group is None:
                 group = QTreeWidgetItem(self.palette, [symbol.group])
@@ -154,29 +171,12 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         }
 
     def properties_panel(self):
-        panel = QFrame()
-        panel.setMinimumWidth(168)
-        layout = QVBoxLayout(panel)
-        layout.addWidget(QLabel("Özellikler"))
-        self.selection = QLabel("Bileşen seç")
-        self.selection.setWordWrap(True)
-        layout.addWidget(self.selection)
-        self.value_label = QLabel("Değer")
-        layout.addWidget(self.value_label)
-        self.value = QLineEdit()
-        self.value.setMaxLength(120)
-        self.value.setAccessibleName("Bileşen değeri")
-        self.value.editingFinished.connect(self.apply_value)
-        self.value.returnPressed.connect(self.view.setFocus)
-        layout.addWidget(self.value)
-        self.component_details = QPushButton("Bileşen özelliklerini düzenle…")
-        self.component_details.clicked.connect(self.edit_component_fields)
-        layout.addWidget(self.component_details)
-        self.footprint_details = QPushButton("PCB kılıfı ve pad eşlemesi…")
-        self.footprint_details.clicked.connect(self.assign_footprint)
-        layout.addWidget(self.footprint_details)
-        layout.addStretch()
-        return panel
+        self.properties_panel_widget = PropertiesPanel(self)
+        self.selection = self.properties_panel_widget.selection
+        self.value = self.properties_panel_widget.value
+        self.component_details = self.properties_panel_widget.component_details
+        self.footprint_details = self.properties_panel_widget.footprint_details
+        return self.properties_panel_widget
 
     def build_actions(self):
         menu = self.menuBar().addMenu("Dosya")
@@ -216,6 +216,8 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         bindings = [
             ("W", lambda: self.activate_tool("wire")),
             ("N", lambda: self.activate_tool("net")),
+            ("A", self.open_quick_add),
+            ("Space", lambda: self.scene.toggle_wire_elbow()),
             ("R", lambda: self.scene.rotate_selection()),
             ("F", self.view.show_all),
             ("Delete", lambda: self.scene.delete_selection()),
@@ -277,25 +279,10 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         return None
 
     def update_properties(self):
-        item = self.selected_component()
-        self.value_label.setVisible(item is not None)
-        self.value.setVisible(item is not None)
-        self.component_details.setVisible(item is not None)
-        self.footprint_details.setVisible(item is not None and item.component.kind not in SCHEMATIC_MARKERS
-                                          and not item.component.options.source)
-        if item is None:
-            self.selection.setText("Bileşen seç")
-            self.value.clear()
-        else:
-            component = item.component
-            self.selection.setText(f"{component.ref} · {item.symbol.name}")
-            self.value.setText(component.value)
-            self.value.setReadOnly(component.kind == "ground" or bool(component.options.source))
+        self.properties_panel_widget.refresh()
 
     def apply_value(self):
-        item = self.selected_component()
-        if item is not None and item.component.value != self.value.text() and not self.value.isReadOnly():
-            self.scene.change_value(item, self.value.text())
+        self.properties_panel_widget.apply_fields()
 
     def edit_component_fields(self):
         self.apply_value()
@@ -322,11 +309,83 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
                 self.project.schematic = scene.schematic
             else:
                 self.project.sheets[name] = scene.schematic
+            self.sync_scene_view_options(scene, name)
         self.refresh_counts()
         if self.project.module_pages and not self.interface_refresh.isActive():
             self.interface_refresh.start(0)
         self.refresh_inspector()
+        self.properties_panel_widget.refresh()
         self.queue_recovery()
+
+    def open_quick_add(self):
+        dialog = QuickAddDialog(self, self.palette_symbols())
+        if dialog.exec() and dialog.selected_kind:
+            self.activate_tool("place", dialog.selected_kind)
+
+    def run_annotate(self):
+        dialog = AnnotateDialog(self, self.sheet_name)
+        if not dialog.exec():
+            return
+        scope, order = dialog.options()
+        pages = self.live_pages()
+        changes = annotate_pages(pages, active_only=self.sheet_name if scope == "active" else None, order=order)
+        total = sum(changes.values())
+        if not total:
+            self.statusBar().showMessage("Tüm bileşen referansları zaten sıralı.", 4000)
+            return
+        for page_name, count in changes.items():
+            if count and page_name in self.sheet_scenes:
+                scene = self.sheet_scenes[page_name]
+                scene.draw_schematic(pages[page_name])
+                scene.commit_edit("Otomatik referans numaralandırma")
+        self.refresh()
+        self.statusBar().showMessage(f"{total} bileşen referansı güncellendi.", 5000)
+
+    def record_recent_symbol(self, kind: str):
+        if kind in self.recent_symbols:
+            self.recent_symbols.remove(kind)
+        self.recent_symbols.insert(0, kind)
+        del self.recent_symbols[8:]
+        self.refresh_palette()
+
+    def resolved_net_name(self, scene, endpoint):
+        if endpoint is None:
+            return ""
+        return named_net(scene.schematic, endpoint)
+
+    def sync_scene_view_options(self, scene, sheet_name=None):
+        sheet = sheet_name or self.sheet_name
+        paper, orient = self.project.layouts.get(sheet, ("A4", "landscape"))
+        scene.grid_style = self.grid_style
+        scene.show_wire_bridges = self.show_wire_bridges
+        scene.show_wire_labels = self.show_wire_labels
+        scene.show_title_block = self.show_title_block
+        scene.title_block_info = {
+            "title": self.title, "sheet": sheet, "revision": self.project.revision,
+            "paper": paper, "orientation": orient,
+        }
+
+    def _update_all_scene_views(self):
+        for name, scene in self.sheet_scenes.items():
+            self.sync_scene_view_options(scene, name)
+            scene.refresh_wire_paths()
+            scene.update()
+
+    def set_grid_style(self, style: str):
+        self.grid_style = style
+        self._update_all_scene_views()
+
+    def toggle_wire_bridges(self, checked: bool):
+        self.show_wire_bridges = checked
+        self._update_all_scene_views()
+
+    def toggle_wire_labels(self, checked: bool):
+        self.show_wire_labels = checked
+        self._update_all_scene_views()
+
+    def toggle_title_block(self, checked: bool):
+        self.show_title_block = checked
+        self._update_all_scene_views()
 
     def is_dirty(self):
         return (self.structure_dirty or not self.pcb.history.isClean()
@@ -345,6 +404,9 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         scene = SchematicScene(self)
         scene.available_symbols = self.custom_symbols
         scene.net_resolver = lambda endpoint: self.highlighted_members(scene, endpoint)
+        scene.net_name_resolver = lambda endpoint: self.resolved_net_name(scene, endpoint)
+        scene.symbol_placed.connect(self.record_recent_symbol)
+        self.sync_scene_view_options(scene)
         scene.default_net_scope = lambda: (
             "local" if any(
                 name in self.project.module_pages.values() for name, item in self.sheet_scenes.items() if item is scene
