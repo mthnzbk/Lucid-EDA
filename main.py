@@ -1,4 +1,3 @@
-import ctypes
 import sys
 from pathlib import Path
 
@@ -17,8 +16,6 @@ def _resolve_app_icon() -> Path:
 
 
 def main() -> int:
-    if sys.platform == "win32":
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DevreAtolyesi.App")
     app = QApplication([sys.argv[0]])
     app.setApplicationName("Devre Atölyesi")
     icon = QIcon(str(_resolve_app_icon()))

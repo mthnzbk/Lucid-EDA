@@ -23,6 +23,7 @@ PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülas
 2. **Yalnızca 2 bakır katmanı:** PCB sadece `F.Cu` ve `B.Cu` katmanlarını destekler (`In1.Cu`/`In2.Cu` ve 4 katman desteği yok).
 3. **UI stilini koru:** Mevcut renk paleti, fontlar, yerleşim ve widget stili bozulmaz.
 4. **PySide6 MCP kullanımı:** `launch_app(cwd="O:/DevreAtolyesi")` ile başlat; `screenshot()` + `get_widget_tree()` ile incele; iş bitince `stop_app()` ile kapat.
+5. **Tutorial belgelendirme (`docs/`):** Her yeni özellik ve kullanım akışı, `docs/` dizini altında tutorial mantığıyla (adım adım, kısayol ve örnek akışlarla, `docs/README.md` dizinine bağlı) nizami şekilde belgelendirilir.
 
 ## Token Tasarrufu Protokolü
 - Önce bu dosyayı oku; dosya ağacını yeniden taramak yerine haritadan doğrudan ilgili modüle git.
