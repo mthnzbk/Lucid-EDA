@@ -17,6 +17,7 @@ from .pcb.assignment_dialog import FootprintDialog
 from .pcb.connectivity import board_from_schematic, physical_parts, resolve_footprint, schematic_changes
 from .pcb.editor import PcbEditor
 from .pcb.example import dense_pcb_example, hc00_pcb_example, sensor_pcb_example, uno_pcb_example
+from .pcb.examples_extra import EXTRA_PCB_EXAMPLES
 from .pcb.fabrication import write_fabrication
 from .pcb.footprint_editor import FootprintLibraryDialog
 from .pcb.footprint_library import footprints_bytes, load_footprints
@@ -204,15 +205,15 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         examples = menu.addMenu("Örnek devreler")
         for title, build in EXAMPLES.items():
             examples.addAction(title, lambda checked=False, name=title, create=build: self.open_example(name, create))
-        examples.addAction("Uno R3 · hazır PCB yerleşimi", lambda: self.open_pcb_example())
-        examples.addAction("NTC · SMD sensör kartı", lambda: self.open_pcb_example("NTC · SMD sensör kartı", sensor_pcb_example))
-        examples.addAction("74HC00 · hazır PCB yerleşimi", lambda: self.open_pcb_example("74HC00 · hazır PCB yerleşimi", hc00_pcb_example))
-        examples.addAction("74HC00 · otomatik yol denemesi", lambda: self.open_pcb_example(
-            "74HC00 · otomatik yol denemesi", lambda: hc00_pcb_example(routed=False),
-        ))
-        examples.addAction("SMD · yoğun PCB yönlendirme", lambda: self.open_pcb_example(
-            "SMD · yoğun PCB yönlendirme", dense_pcb_example,
-        ))
+        for title, build in (
+            ("Uno R3 · hazır PCB yerleşimi", uno_pcb_example),
+            ("NTC · SMD sensör kartı", sensor_pcb_example),
+            ("74HC00 · hazır PCB yerleşimi", hc00_pcb_example),
+            ("74HC00 · otomatik yol denemesi", lambda: hc00_pcb_example(routed=False)),
+            ("SMD · yoğun PCB yönlendirme", dense_pcb_example),
+            *EXTRA_PCB_EXAMPLES.items(),
+        ):
+            examples.addAction(title, lambda checked=False, name=title, create=build: self.open_pcb_example(name, create))
 
         edit_menu = self.menuBar().addMenu("Düzenle")
         undo = self.undo_group.createUndoAction(edit_menu, "Geri al")

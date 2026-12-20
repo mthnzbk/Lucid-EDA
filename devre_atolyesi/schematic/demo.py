@@ -1,3 +1,4 @@
+from .examples_extra import live_pot_meter_example, ne555_example, opamp_example, power_supply_example
 from .model import Endpoint, Note, Schematic, Wire
 
 
@@ -302,4 +303,8 @@ EXAMPLES = {
     "Uno yazılımı · Buton, PWM ve 7 segment": firmware_button_pwm_example,
     "Uno HEX · Donanımsal PWM ve 7 segment": uno_hex_example,
     "Buton · MOSFET ve röle kontağı": mosfet_relay_example,
+    "Canlı simülasyon · Potansiyometre, Voltmetre ve Ampermetre": live_pot_meter_example,
+    "NE555 · Astable LED flaşör": ne555_example,
+    "Op-Amp · Evirmeyen yükselteç (2x)": opamp_example,
+    "Güç Kaynağı · LM7805 (5V) + LM317 (3.75V)": power_supply_example,
 }
