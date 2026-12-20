@@ -9,10 +9,10 @@ Proje klasöründe bir Python ortamı oluşturup şu komutları çalıştırın.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m devre_atolyesi
+.venv\Scripts\python.exe main.py
 ```
 
-Kurulu bir PySide6 ortamınız varsa doğrudan `python -m devre_atolyesi` çalıştırabilirsiniz.
+Kurulu bir PySide6 ortamınız varsa doğrudan `python main.py` çalıştırabilirsiniz.
 
 ## Şema düzenleme
 
@@ -111,7 +111,8 @@ Eski bir şemayı açmak için dosya penceresinde **Tüm dosyalar** seçeneğini
 
 | Yol | İçerik |
 | --- | --- |
-| `devre_atolyesi/__main__.py` | Masaüstü uygulamasının giriş noktası |
+| `main.py` | Masaüstü uygulamasının giriş noktası |
+| `launch.pyw` | Windows penceresiz başlatıcı |
 | `devre_atolyesi/window.py` | Ana pencere, palet ve dosya işlemleri |
 | `devre_atolyesi/project.py` | `.devre` proje dosyasını okuma, yazma ve eski şemaları içe aktarma |
 | `devre_atolyesi/schematic/` | Bileşen kütüphanesi, bağlantılar ve şema editörü |

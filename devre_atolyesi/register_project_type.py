@@ -12,7 +12,7 @@ def main():
     import winreg
 
     package = Path(__file__).resolve().parent
-    launch = package / "launch.pyw"
+    launch = package.parent / "launch.pyw"
     icon = package / "assets" / "project.ico"
     python = Path(sys.executable)
     python_windowed = python.with_name("pythonw.exe")

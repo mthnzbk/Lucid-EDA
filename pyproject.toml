@@ -1,0 +1,10 @@
+[project]
+name = "devre-atolyesi"
+version = "0.1.0"
+description = "PySide6 masaüstü şema, simülasyon, 2 katmanlı PCB ve 3B görünüm uygulaması"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["PySide6>=6.8,<7"]
+
+[tool.uv]
+managed = false
