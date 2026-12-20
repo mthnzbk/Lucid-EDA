@@ -205,19 +205,6 @@ def paint_track(painter, view, track, z, color):
         painter.drawPolygon(view.polygon(circle_points(x, y, radius, z)))
 
 
-def component_color(part):
-    footprint = part.footprint.name.casefold()
-    if footprint.startswith(("arduino", "raspberry", "esp")):
-        return QColor("#31627a")
-    if footprint.startswith(("direnç", "resistor", "r_", "axial")):
-        return QColor("#d5b783")
-    if footprint.startswith(("led", "d_led")):
-        return QColor("#be4f40")
-    if footprint.startswith(("pin başlığı", "vidalı klemens", "connector", "header", "pinheader", "terminal", "j_")):
-        return QColor("#47505a")
-    return QColor("#50535b")
-
-
 def at_part(part, x, y):
     dx, dy = pcb_model.rotate_point(x, y, part.rotation)
     return part.x + dx, part.y + dy
@@ -247,48 +234,6 @@ def chip_leads(view, part, high):
         yield from extruded_faces(view, lead, .24, max(.33, high * .22), color, color, color.darker(132))
         foot = rectangle(*pcb_model.pad_position(part, pad), .47, .47, part.rotation)
         yield from extruded_faces(view, foot, 0, .35, color, color, color.darker(132))
-
-
-def part_faces(view, part):
-    footprint = part.footprint
-    if footprint.body_height <= 0 or min(footprint.width, footprint.height) <= 0:
-        return
-    x, y, angle = part.x, part.y, part.rotation
-    width, height, high = footprint.width, footprint.height, footprint.body_height
-    color = component_color(part)
-    name = footprint.name.casefold()
-    if name.startswith("led"):
-        flange = capsule(x, y, width, height)
-        yield from extruded_faces(view, flange, 0, high * .15, color, color, color.darker(135))
-        shape = capsule(x, y, width * .84, height * .84)
-        yield from extruded_faces(view, shape, high * .15, high * .67, color, color, color.darker(145))
-        small_ring = capsule(x, y, width * .53, height * .53)
-        lower = tuple((px, py, high * .67) for px, py in shape)
-        upper = tuple((px, py, high) for px, py in small_ring)
-        for index, (a, b) in enumerate(zip(lower, upper)):
-            next_index = (index + 1) % len(lower)
-            radial = a[0] - x, a[1] - y, high * .15
-            if view.facing(radial):
-                yield Face((a, lower[next_index], upper[next_index], b), color.lighter(107 + index % 7), edged=False)
-        yield Face(upper, color.lighter(125), True, edged=False)
-        return
-    if name.startswith(("direnç", "resistor", "r_", "axial")):
-        outline = capsule(x, y, width, height, angle)
-    elif name.startswith(("pdip", "dip")):
-        yield from chip_leads(view, part, high)
-        yield from extruded_faces(view, chip_outline(part), .24, high, color, color, color.darker(132))
-        return
-    elif name.startswith(("pin başlığı", "vidalı klemens")):
-        outline = rounded_rectangle(x, y, width, height, min(width, height) * .08, angle)
-    else:
-        outline = rectangle(x, y, width, height, angle)
-    yield from extruded_faces(view, outline, 0, high, color, color, color.darker(132))
-    if name.startswith("pin başlığı"):
-        pin_color = QColor("#bc9860")
-        for pad in footprint.pads:
-            lead = rectangle(*pcb_model.pad_position(part, pad), .60, .60, angle)
-            for face in extruded_faces(view, lead, high, high + 1, pin_color, pin_color, pin_color.darker(126)):
-                yield replace(face, top=False)
 
 
 def paint_silk(painter, view, marks, z, top):
@@ -370,5 +315,8 @@ def mounting_geometry(board, models):
             marked_holes.add(number - 1)
             issues.append(f"Montaj deliği {number} için vida başı kart kenarından taşıyor")
     return fittings, marked_parts, marked_holes, issues
+
+
+from .parts3d import component_color, part_faces  # noqa: E402, F401
 
 

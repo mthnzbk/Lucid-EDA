@@ -50,6 +50,9 @@ class BoardPreview(QWidget):
             button = QPushButton(caption)
             button.clicked.connect(callback)
             controls.addWidget(button)
+        self.export_button = QPushButton("PNG kaydet…")
+        self.export_button.clicked.connect(lambda: self.export_png())
+        controls.addWidget(self.export_button)
         for caption, attribute in (("Bileşen gövdeleri", "show_parts"), ("Bakır ve padler", "show_copper")):
             check = QCheckBox(caption)
             check.setChecked(True)
@@ -183,3 +186,10 @@ class BoardPreview(QWidget):
         part = self.part_picker.currentData()
         if part in self.models:
             self.set_part_model(part, None)
+
+    def export_png(self, filename=None):
+        if filename is None:
+            filename, _ = QFileDialog.getSaveFileName(self, "3B görünümü kaydet", "kart_3b.png", "PNG (*.png)")
+        if not filename:
+            return False
+        return self.canvas.grab().save(filename, "PNG")

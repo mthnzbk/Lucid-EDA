@@ -101,6 +101,10 @@ def stamp_extra_linear(opamps, timers, matrix, rhs, row_of, timer_states, voltag
                 i = row_of[node]
                 matrix[i][i] += 1e-9
     for spec, high in zip(timers, timer_states):
+        for pin in (spec.trig, spec.thres, spec.ctrl, spec.reset):
+            if pin is not None and pin in row_of:
+                i = row_of[pin]
+                matrix[i][i] += 1e-9
         v_gnd = voltage(spec.gnd)
         v_cc = max(0.0, voltage(spec.vcc) - v_gnd)
         v_out = max(0.0, v_cc - 1.2) if (v_cc >= 3.0 and high) else 0.2
@@ -145,7 +149,18 @@ def stamp_extra_nonlinear(opamps, regs, matrix, rhs, row_of, at, voltage):
             target = max(v_ref, target)
             _stamp_norton(matrix, rhs, row_of, n_out, n_ref, 2.0, target - v_ref)
         else:
-            _stamp_norton(matrix, rhs, row_of, n_out, -1, 2.0, target)
+            if n_ref in row_of:
+                r_adj = row_of[n_ref]
+                matrix[r_adj][r_adj] += 1e-9
+            if cap >= v_want:
+                if n_out in row_of:
+                    r_out = row_of[n_out]
+                    matrix[r_out][r_out] += 2.0
+                    if n_ref in row_of:
+                        matrix[r_out][row_of[n_ref]] -= 2.0
+                    rhs[r_out] += 2.0 * v_reg
+            else:
+                _stamp_norton(matrix, rhs, row_of, n_out, -1, 2.0, max(0.0, cap))
         _stamp_norton(matrix, rhs, row_of, n_in, n_ref, 1e-3, 0.0)
 
 
