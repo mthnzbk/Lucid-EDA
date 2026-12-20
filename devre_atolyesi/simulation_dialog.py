@@ -1,11 +1,13 @@
+import csv
 from math import ceil
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QMessageBox, QPlainTextEdit, QPushButton,
-    QSlider, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
+    QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
+    QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSlider, QSpinBox, QTabWidget,
+    QVBoxLayout, QWidget,
 )
 
 from .schematic.digital_display import Pattern, lcd_test_frame
@@ -15,6 +17,7 @@ from .schematic.graphics import display_art
 from .schematic.library import DISPLAY_ART
 from .schematic.network import readable_path
 from .schematic.simulation import DISPLAY_TEST_MODULES, parameters, simulate
+from .sim_plot import TracePlot
 
 
 LCD_TEST = "00 01 0C 80\n40 44 65 76 72 65 20 41 74 6F 6C 79 65 73 69\n00 C0\n40 4D 65 72 68 61 62 61 21"
@@ -24,57 +27,6 @@ TEST_INPUTS = {
     "tm1637": (TM1637_EXAMPLE, "TM1637 test aktarımı. Her komutu ve verisini ayrı satıra yazın."),
     "nokia_5110": (NOKIA_TEST, "Nokia 5110 test aktarımı. Komut satırı 00, piksel verisi satırı 40 ile başlar."),
 }
-
-
-class TracePlot(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setMinimumSize(490, 265)
-        self.times = ()
-        self.samples = ()
-        self.unit = "V"
-
-    def set_trace(self, times, samples, unit="V"):
-        self.times, self.samples = times, samples
-        self.unit = unit
-        self.update()
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), self.palette().base())
-        frame = QRectF(62, 14, self.width() - 82, self.height() - 45)
-        painter.setPen(self.palette().text().color())
-        painter.drawLine(frame.bottomLeft(), frame.bottomRight())
-        painter.drawLine(frame.bottomLeft(), frame.topLeft())
-        painter.drawText(QPointF(10, 22), self.unit)
-        painter.drawText(QPointF(frame.right() - 20, frame.bottom() + 22), "ms")
-        if self.samples:
-            low, high = min(self.samples), max(self.samples)
-            if high == low:
-                low -= 0.5
-                high += 0.5
-            for tick in range(5):
-                y = frame.bottom() - tick * frame.height() / 4
-                painter.setPen(self.palette().mid().color())
-                painter.drawLine(QPointF(frame.left(), y), QPointF(frame.right(), y))
-                painter.setPen(self.palette().text().color())
-                painter.drawText(QRectF(2, y - 7, 54, 14), Qt.AlignmentFlag.AlignRight, f"{low + (high-low)*tick/4:.4g}")
-            path = QPainterPath()
-            for i, (time, sample) in enumerate(zip(self.times, self.samples)):
-                point = QPointF(
-                    frame.left() + frame.width() * time / self.times[-1],
-                    frame.bottom() - frame.height() * (sample - low) / (high - low),
-                )
-                if i == 0:
-                    path.moveTo(point)
-                else:
-                    path.lineTo(point)
-            painter.setPen(QPen(QColor("#0d7398"), 2))
-            painter.drawPath(path)
-            painter.setPen(self.palette().text().color())
-            painter.drawText(QPointF(frame.left(), frame.bottom() + 18), "0")
-            painter.drawText(QPointF(frame.right() - 55, frame.bottom() + 18), f"{self.times[-1]*1000:.4g}")
 
 
 class DisplayView(QWidget):
@@ -155,14 +107,29 @@ class SimulationDialog(QDialog):
         clear_hex = QPushButton("Yüklenen HEX'i kaldır")
         clear_hex.clicked.connect(self.clear_avr_hex)
         row.addWidget(clear_hex)
+        csv_button = QPushButton("CSV dışa aktar…")
+        csv_button.clicked.connect(lambda: self.export_csv())
+        row.addWidget(csv_button)
         layout.addLayout(row)
         self.avr_status = QLabel()
         self.avr_status.setWordWrap(True)
         self.avr_status.hide()
         layout.addWidget(self.avr_status)
         self.plot = TracePlot()
+        self.cursor_label = QLabel("")
+        self.cursor_label.setWordWrap(True)
+        self.plot.cursor_changed.connect(self.cursor_label.setText)
+        self.trace_list = QListWidget()
+        self.trace_list.setMaximumHeight(92)
+        self.trace_list.itemChanged.connect(self.refresh_multi_traces)
+        plot_tab = QWidget()
+        plot_layout = QVBoxLayout(plot_tab)
+        plot_layout.setContentsMargins(0, 0, 0, 0)
+        plot_layout.addWidget(self.plot, 1)
+        plot_layout.addWidget(self.cursor_label)
+        plot_layout.addWidget(self.trace_list)
         self.tabs = QTabWidget()
-        self.tabs.addTab(self.plot, "Grafikler")
+        self.tabs.addTab(plot_tab, "Grafikler")
         layout.addWidget(self.tabs)
         self.screens = QWidget()
         screen_layout = QVBoxLayout(self.screens)
@@ -339,17 +306,56 @@ class SimulationDialog(QDialog):
             self.reading.setText(str(error))
             return
         self.node.clear()
-        self.node.addItems([f"{trace.name} ({trace.unit})" for trace in self.traces])
+        self.trace_list.blockSignals(True)
+        self.trace_list.clear()
+        for idx, trace in enumerate(self.traces):
+            label = f"{trace.name} ({trace.unit})"
+            self.node.addItem(label)
+            item = QListWidgetItem(label, self.trace_list)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if idx == 0 else Qt.CheckState.Unchecked)
+        self.trace_list.blockSignals(False)
         self.populate_displays()
         if self.displays:
             self.tabs.setCurrentWidget(self.screens)
         if not self.traces:
             self.reading.setText("Toprak dışında ölçülecek düğüm bulunamadı.")
 
+    def _scaled_trace(self, trace):
+        scale, unit = (1000, "mA") if trace.unit == "A" else (1, trace.unit)
+        return trace.name, tuple(value * scale for value in trace.samples), unit
+
+    def refresh_multi_traces(self, *_):
+        selected = []
+        for idx in range(self.trace_list.count()):
+            if self.trace_list.item(idx).checkState() == Qt.CheckState.Checked and idx < len(self.traces):
+                selected.append(self._scaled_trace(self.traces[idx]))
+        if selected:
+            self.plot.set_traces(self.times, selected)
+            first_name, samples, unit = selected[0]
+            self.reading.setText(f"{first_name}: İlk {samples[0]:.5g} {unit}   Son {samples[-1]:.5g} {unit}")
+        else:
+            self.plot.set_traces((), ())
+
     def choose_trace(self, index):
         if 0 <= index < len(self.traces):
-            trace = self.traces[index]
-            scale, unit = (1000, "mA") if trace.unit == "A" else (1, trace.unit)
-            samples = tuple(value * scale for value in trace.samples)
-            self.plot.set_trace(self.times, samples, unit)
-            self.reading.setText(f"İlk {samples[0]:.5g} {unit}   Son {samples[-1]:.5g} {unit}")
+            self.trace_list.blockSignals(True)
+            for idx in range(self.trace_list.count()):
+                self.trace_list.item(idx).setCheckState(Qt.CheckState.Checked if idx == index else Qt.CheckState.Unchecked)
+            self.trace_list.blockSignals(False)
+            self.refresh_multi_traces()
+
+    def export_csv(self, filename=None):
+        if not self.times or not self.traces:
+            QMessageBox.information(self, "CSV dışa aktar", "Önce simülasyonu çalıştırın.")
+            return False
+        if filename is None:
+            filename, _ = QFileDialog.getSaveFileName(self, "Simülasyon CSV", "simulasyon.csv", "CSV (*.csv)")
+        if not filename:
+            return False
+        with open(filename, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["time_ms", *[f"{t.name} ({t.unit})" for t in self.traces]])
+            for idx, time in enumerate(self.times):
+                writer.writerow([f"{time * 1000:.6g}", *[f"{t.samples[idx]:.8g}" for t in self.traces]])
+        return True

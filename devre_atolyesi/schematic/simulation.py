@@ -11,6 +11,9 @@ from .library import BOARD_TITLES, DISPLAY_ART
 from .logic_simulation import LOGIC_KINDS, compile_logic
 from .model import SCHEMATIC_MARKERS, Endpoint
 from .network import Network, readable_path
+from .sim_extra import (
+    EXTRA_KINDS, build_extra_elements, next_ne555_states, stamp_extra_linear, stamp_extra_nonlinear,
+)
 from .sim_models import (
     BIPOLAR, BRANCH_VARIABLES, CAPACITORS, CONTROLLED, DIODES, DISPLAY_TEST_MODULES, ENG, INLINE,
     MOSFETS, SCALES, SUPPORTED, SWITCHES, VOLTAGE_SOURCES, Element, Trace, conductance_curve,
@@ -37,6 +40,7 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
     logic = compile_logic(network, indices, variant)
     logic_nodes = logic.reactive_nodes() - grounds
     elements, displays, digital_displays = [], {}, {}
+    opamps, regs, timers = [], [], []
     display_elements = set()
     gpio_drives, gpio_history, firmware_actions, avr_programs = {}, {}, [], []
     avr_images = avr_images or {}
@@ -125,6 +129,9 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                         lights[light] = component
                 displays[name] = (part.kind, lights)
                 display_elements.update(lights.values())
+                continue
+            if part.kind in EXTRA_KINDS:
+                build_extra_elements(part, path, name, wired, indices, elements, opamps, regs, timers)
                 continue
             if part.kind not in SUPPORTED:
                 label = sheet.symbol(part.kind).name
@@ -240,11 +247,13 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
             base[index][index] += 1e-9
         for output, rail in drives:
             stamp(base, rhs, (output, rail), (output, rail), 1 / 50., 0.)
-        if not nonlinear and not controlled:
+        stamp_extra_linear(opamps, timers, base, rhs, row_of, timer_states, lambda node: voltage(previous or [0.] * size, node))
+        if not nonlinear and not controlled and not opamps and not regs:
             return solve(base, rhs)
 
         def tangent(at):
             matrix, vector = [row.copy() for row in base], rhs.copy()
+            stamp_extra_nonlinear(opamps, regs, matrix, vector, row_of, at, voltage)
             for branches in nonlinear.values():
                 for output, control, gain, forward, resistance, reverse in branches:
                     drop = difference(at, control)
@@ -312,6 +321,7 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
     times = tuple(index * dt for index in range(steps + 1))
     result = []
     state = logic.initial()
+    timer_states = (False,) * len(timers)
     has_logic = bool(logic.gates or logic.registers)
     pending = iter(sorted(firmware_actions, key=lambda item: item[0].time))
     next_action = next(pending, None)
@@ -350,6 +360,8 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
         if not all(isfinite(value) for value in values):
             raise ValueError("Simülasyon sayısal sınırları aştı.")
         result.append(values)
+        if timers:
+            timer_states = next_ne555_states(timers, timer_states, values, voltage)
         for port, (drive, started) in gpio_drives.items():
             gpio_history[port].append(drive.at(time, started))
     traces = []
@@ -361,7 +373,7 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
             name = f"{readable_path(path)} · {pin.ref}.{pin.pin}"
         traces.append(Trace(name, tuple(solution[row_of[node]] for solution in result)))
     for element in elements:
-        if element in display_elements:
+        if element in display_elements or element.kind in EXTRA_KINDS:
             continue
         a, b, *_ = element.nodes
         if element in nonlinear:
