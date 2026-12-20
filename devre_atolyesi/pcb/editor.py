@@ -4,16 +4,18 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QUndoStack
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from . import model
 from .autorouter import autoroute, copper_rules, default_priorities, hard_violations, keeps_connections, reroute, rip_up_automatic
 from .editor_helpers import (
     ACTIVE_LAYER, DRC_FILTERS, MODE_HINTS, ROUTER, BoardEdit, choose_reroute_nets_dialog,
-    edit_route_priorities_dialog, filter_drc_issues, qpoint,
+    edit_route_priorities_dialog, filter_drc_issues, qpoint, suggested_nets_for_selection,
 )
 from .model import Board, PadRef, Track, Via, check_board, clear_automatic_copper_at_part, copper_layers, pad_position, validate_board
+from .pad_dialog import run_pad_edit_dialog
+from .pcb_layers import DEFAULT_LAYER_VIS, LayerVisibilityPanel
 from .pcb_tools import PcbPartToolsPanel, align_pcb_parts, swap_part_footprint, toggle_gnd_pour
 from .view import PcbView
 
@@ -33,6 +35,7 @@ class PcbEditor(QWidget):
         self.route_base = None
         self.all_issues = ()
         self.custom_footprints = {}
+        self.layer_vis = dict(DEFAULT_LAYER_VIS)
         self.route_job_nets = None
         self.route_timer = QTimer(self)
         self.route_timer.setInterval(80)
@@ -189,29 +192,38 @@ class PcbEditor(QWidget):
         self.reroute_button = QPushButton("Seçili netleri yeniden döşe…")
         self.reroute_button.clicked.connect(self.choose_reroute_nets)
         layout.addWidget(self.reroute_button)
+        tabs = QTabWidget()
         self.part_tools = PcbPartToolsPanel(self)
-        layout.addWidget(self.part_tools)
         lock = QPushButton("Seçili yol / via kilidini değiştir")
         lock.clicked.connect(self.toggle_copper_lock)
-        layout.addWidget(lock)
+        self.layer_panel = LayerVisibilityPanel(self.layer_vis, self)
+        self.layer_panel.changed.connect(lambda: self.view.viewport().update())
         self.drc_summary = QLabel()
         self.drc_summary.setWordWrap(True)
-        layout.addWidget(self.drc_summary)
-        layout.addWidget(QLabel("Kart kontrolü"))
         self.show_rule_marks = QPushButton("Kural işaretleri")
         self.show_rule_marks.setCheckable(True)
         self.show_rule_marks.setChecked(True)
         self.show_rule_marks.toggled.connect(lambda _: self.view.viewport().update())
-        layout.addWidget(self.show_rule_marks)
         self.drc_filter = QComboBox()
         for label, key in DRC_FILTERS:
             self.drc_filter.addItem(label, key)
         self.drc_filter.currentIndexChanged.connect(self.refresh_violations)
-        layout.addWidget(self.drc_filter)
         self.violations = QListWidget()
         self.violations.setWordWrap(True)
         self.violations.currentItemChanged.connect(self.locate_violation)
-        layout.addWidget(self.violations, 1)
+        for title, items, stretch in (
+            ("Parça", (self.part_tools, lock), True),
+            ("Katman", (self.layer_panel,), True),
+            ("DRC", (self.drc_summary, self.show_rule_marks, self.drc_filter, self.violations), False),
+        ):
+            tab = QWidget()
+            tl = QVBoxLayout(tab)
+            for w in items:
+                tl.addWidget(w, 1 if w is self.violations else 0)
+            if stretch:
+                tl.addStretch(1)
+            tabs.addTab(tab, title)
+        layout.addWidget(tabs, 1)
         return pane
 
     def hint(self, message):
@@ -280,39 +292,28 @@ class PcbEditor(QWidget):
         return tuple(net for net in self.board.route_priorities if net in names)
 
     def choose_route_priorities(self):
-        counts = {}
-        for net, _, _ in self.view.airwires:
-            counts[net] = counts.get(net, 0) + 1
         if not self.board.nets:
             self.hint("Yol önceliği belirlemek için önce şemadan bağlantı aktarın.")
             return
-        priorities = edit_route_priorities_dialog(self, self.board, self.active_route_priorities(), counts)
-        if priorities is not None:
+        counts = {}
+        for net, _, _ in self.view.airwires:
+            counts[net] = counts.get(net, 0) + 1
+        if (priorities := edit_route_priorities_dialog(self, self.board, self.active_route_priorities(), counts)) is not None:
             self.commit(replace(self.board, route_priorities=priorities), "Otomatik yol önceliklerini değiştir")
 
     def choose_reroute_nets(self):
         if not self.board.nets or self.route_future is not None:
             self.hint("Yeniden döşemek için kartta net bulunmalı ve süren yol araması bitmeli.")
             return
-        selected = self.view.selection
-        suggested = {selected[1].net} if selected and selected[0] in {"track", "via"} else set()
-        if part := self.selected_part:
-            suggested.update(net.name for net in self.board.nets if any(pad.part == part.id for pad in net.pads))
-        nets = choose_reroute_nets_dialog(self, self.board, suggested)
-        if nets is not None:
-            if nets:
-                self.start_autoroute(nets)
-            else:
-                self.hint("Yeniden döşemek için en az bir net işaretleyin.")
+        suggested = suggested_nets_for_selection(self.board, self.view.selection, self.selected_part)
+        if (nets := choose_reroute_nets_dialog(self, self.board, suggested)) is not None:
+            self.start_autoroute(nets) if nets else self.hint("Yeniden döşemek için en az bir net işaretleyin.")
 
     def start_autoroute(self, nets=None):
         if self.route_future is not None:
             return
         if nets is None and not self.view.airwires:
-            selected = self.view.selection
-            affected = {selected[1].net} if selected and selected[0] in {"track", "via"} else set()
-            if part := self.selected_part:
-                affected.update(net.name for net in self.board.nets if any(pad.part == part.id for pad in net.pads))
+            affected = suggested_nets_for_selection(self.board, self.view.selection, self.selected_part)
             nets = frozenset(item.net for item in (*self.board.tracks, *self.board.vias)
                              if item.net in affected and item.automatic and not item.locked)
             if not nets:
@@ -477,8 +478,11 @@ class PcbEditor(QWidget):
         self.commit(updated, "Bileşenleri hizala")
 
     def toggle_quick_gnd_pour(self):
-        updated, added = toggle_gnd_pour(self.board, self.view.layer.currentData() if hasattr(self.view.layer, "currentData") else self.layer.currentData())
+        updated, added = toggle_gnd_pour(self.board, self.layer.currentData())
         self.commit(updated, "Hızlı GND bakır dökümü ekle" if added else "Hızlı GND bakır dökümünü kaldır")
+
+    def edit_selected_pad(self, part=None, pad=None):
+        run_pad_edit_dialog(self, part, pad)
 
     def refresh_violations(self, *_):
         self.violations.clear()

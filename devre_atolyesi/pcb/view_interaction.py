@@ -318,6 +318,18 @@ class PcbInteractionMixin:
         self.viewport().update()
         super().leaveEvent(event)
 
+    def mouseDoubleClickEvent(self, event):
+        if self.editor.mode == "select" and event.button() == Qt.MouseButton.LeftButton:
+            pt = self.scene_point(event)
+            if (part := self.part_at(pt)) is not None:
+                pad = min(part.footprint.pads, key=lambda p: pad_distance(part, p, pt), default=None)
+                if pad is not None and pad_distance(part, pad, pt) <= 0.6:
+                    self.selection = ("part", part.id)
+                    self.editor.edit_selected_pad(part, pad)
+                    event.accept()
+                    return
+        super().mouseDoubleClickEvent(event)
+
     def wheelEvent(self, event):
         if not event.angleDelta().y():
             event.ignore()

@@ -20,15 +20,18 @@ class PcbRenderMixin:
         painter.save()
         painter.setClipPath(edge, Qt.ClipOperation.IntersectClip)
         self.draw_grid(painter, rect.intersected(outline.boundingRect()))
-        self.draw_pours(painter, self.board)
-        for region in board.keepouts:
-            if self.layer in region.layers or region.components:
-                color = BLOCKED if self.layer in region.layers else ISSUE
-                fill = QColor(color)
-                fill.setAlpha(42)
-                painter.setBrush(fill)
-                painter.setPen(QPen(color, .16, Qt.PenStyle.DashLine))
-                painter.drawPolygon(QPolygonF([qpoint(point) for point in region.points]))
+        vis = getattr(self.editor, "layer_vis", {})
+        if vis.get("pours", True):
+            self.draw_pours(painter, self.board)
+        if vis.get("keepouts", True):
+            for region in board.keepouts:
+                if self.layer in region.layers or region.components:
+                    color = BLOCKED if self.layer in region.layers else ISSUE
+                    fill = QColor(color)
+                    fill.setAlpha(42)
+                    painter.setBrush(fill)
+                    painter.setPen(QPen(color, .16, Qt.PenStyle.DashLine))
+                    painter.drawPolygon(QPolygonF([qpoint(point) for point in region.points]))
         painter.restore()
         painter.strokePath(edge, QPen(QColor("#a6b6a2"), 0.2))
 
@@ -40,10 +43,12 @@ class PcbRenderMixin:
             selected_track = board.tracks[self.board.tracks.index(self.drag.item)]
         layer_order = [side for side in copper_layers(board) if side != self.layer] + [self.layer]
         for side in layer_order:
+            if not vis.get(side, True):
+                continue
             for track in board.tracks:
                 if track.layer == side:
                     self.draw_track(painter, track, track == selected_track)
-        if self.editor.show_airwires.isChecked():
+        if vis.get("airwires", True) and self.editor.show_airwires.isChecked():
             priorities = set(self.editor.active_route_priorities())
             for net, start, end in self.airwires:
                 priority = net in priorities
@@ -119,6 +124,8 @@ class PcbRenderMixin:
 
     def draw_silk(self, painter, board):
         side = self.layer.replace("Cu", "SilkS")
+        if not getattr(self.editor, "layer_vis", {}).get(side, True):
+            return
         for text in board.silk:
             if text.layer != side:
                 continue
@@ -182,7 +189,11 @@ class PcbRenderMixin:
         painter.drawText(QRectF(part.x - 12, text_y - 2.3, 24, 2.1), Qt.AlignmentFlag.AlignCenter, part.ref)
 
     def draw_pads(self, painter, part):
+        vis = getattr(self.editor, "layer_vis", {})
         for pad in part.footprint.pads:
+            layers = self.pad_layers(pad)
+            if not any(vis.get(side, True) for side in layers):
+                continue
             point = qpoint(pad_position(part, pad))
             width, height = pad_size(pad)
             radius = max(width, height) / 2
@@ -205,7 +216,7 @@ class PcbRenderMixin:
             painter.restore()
             if pad.drill > 0:
                 self.draw_drill(painter, *pad_drill_span(part, pad))
-            if self.transform().m11() > 12:
+            if vis.get("pad_numbers", True) and self.transform().m11() > 12:
                 font = QFont("Segoe UI")
                 font.setPointSizeF(0.75)
                 painter.setFont(font)

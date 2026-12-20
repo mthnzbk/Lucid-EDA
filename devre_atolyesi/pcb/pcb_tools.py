@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 from .footprints import FOOTPRINTS
@@ -104,6 +104,11 @@ class PcbPartToolsPanel(QWidget):
         self.part_label.setWordWrap(True)
         layout.addWidget(self.part_label)
 
+        self.fp_search = QLineEdit()
+        self.fp_search.setPlaceholderText("Kılıf ara…")
+        self.fp_search.textChanged.connect(self._populate_combo)
+        layout.addWidget(self.fp_search)
+
         fp_row = QHBoxLayout()
         self.footprint_combo = QComboBox()
         self.footprint_combo.setMinimumContentsLength(10)
@@ -112,6 +117,10 @@ class PcbPartToolsPanel(QWidget):
         fp_row.addWidget(self.footprint_combo, 1)
         fp_row.addWidget(self.apply_fp)
         layout.addLayout(fp_row)
+
+        self.pad_edit_btn = QPushButton("Pad şekli / kalınlığı düzenle…")
+        self.pad_edit_btn.clicked.connect(lambda: self.editor.edit_selected_pad())
+        layout.addWidget(self.pad_edit_btn)
 
         align_row = QHBoxLayout()
         self.align_buttons = []
@@ -129,26 +138,38 @@ class PcbPartToolsPanel(QWidget):
         self.refresh(None, ())
 
     def refresh(self, part, multi_ids):
+        self._current_part = part
         count = len(multi_ids)
         for btn in self.align_buttons:
             btn.setEnabled(count >= 2)
         self.footprint_combo.setEnabled(part is not None)
+        self.fp_search.setEnabled(part is not None)
         self.apply_fp.setEnabled(part is not None)
+        self.pad_edit_btn.setEnabled(part is not None)
         if part is None:
             self.part_label.setText("Kılıf değiştir (Shift+tık: çoklu seçim)")
             self.footprint_combo.clear()
             return
         self.part_label.setText(f"{part.ref} · {part.footprint.name}" + (f" (+{count - 1})" if count > 1 else ""))
+        self._populate_combo()
+
+    def _populate_combo(self):
+        part = getattr(self, "_current_part", None)
+        if part is None:
+            return
+        query = self.fp_search.text().casefold().strip()
         all_fps = {**FOOTPRINTS, **self.editor.custom_footprints}
         pad_n = len(part.footprint.pads)
         ordered = sorted(all_fps.items(), key=lambda kv: (len(kv[1].pads) != pad_n, kv[1].name))
         self.footprint_combo.blockSignals(True)
         self.footprint_combo.clear()
         current_idx = -1
-        for idx, (key, fp) in enumerate(ordered):
+        for key, fp in ordered:
+            if query and query not in fp.name.casefold() and query not in key.casefold():
+                continue
             self.footprint_combo.addItem(f"{fp.name} ({len(fp.pads)} pad)", key)
             if fp.name == part.footprint.name:
-                current_idx = idx
+                current_idx = self.footprint_combo.count() - 1
         if current_idx >= 0:
             self.footprint_combo.setCurrentIndex(current_idx)
         self.footprint_combo.blockSignals(False)

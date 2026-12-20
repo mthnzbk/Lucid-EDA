@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..pcb import model as pcb_model
-from .canvas import AlignmentDialog, _BoardCanvas
+from .canvas import SOLDER_MASKS, AlignmentDialog, _BoardCanvas
 from .geometry import DEFAULT_ORIENTATION, mounting_geometry
 from .mesh import MAX_ASSET_BYTES, ModelInstance, decode_preview, encode_preview, load_model
 
@@ -58,6 +58,11 @@ class BoardPreview(QWidget):
             check.setChecked(True)
             check.toggled.connect(lambda enabled, key=attribute: self.set_visibility(key, enabled))
             controls.addWidget(check)
+        self.mask_picker = QComboBox()
+        self.mask_picker.addItems(list(SOLDER_MASKS))
+        self.mask_picker.currentTextChanged.connect(self.set_mask_color)
+        controls.addWidget(QLabel("Maske:"))
+        controls.addWidget(self.mask_picker)
         controls.addStretch()
         controls.addWidget(self.summary)
         layout = QVBoxLayout(self)
@@ -78,6 +83,10 @@ class BoardPreview(QWidget):
 
     def set_visibility(self, attribute, enabled):
         setattr(self.canvas, attribute, enabled)
+        self.canvas.update()
+
+    def set_mask_color(self, color_name):
+        self.canvas.mask_color = color_name
         self.canvas.update()
 
     def set_mounting_visible(self, enabled):

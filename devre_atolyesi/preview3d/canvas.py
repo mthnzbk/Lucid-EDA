@@ -14,6 +14,15 @@ from .geometry import (
 )
 from .mesh import ModelAlignment
 
+SOLDER_MASKS = {
+    "Yeşil": ("#216755", "#245659"),
+    "Siyah": ("#1f2328", "#171a1e"),
+    "Mavi": ("#1c4b7a", "#173c63"),
+    "Kırmızı": ("#7a2222", "#5e1818"),
+    "Beyaz": ("#d8dde2", "#b8c0c8"),
+}
+
+
 class _BoardCanvas(QWidget):
     part_picked = Signal(object)
 
@@ -28,6 +37,7 @@ class _BoardCanvas(QWidget):
         self.show_parts = True
         self.show_copper = True
         self.show_mounting = False
+        self.mask_color = "Yeşil"
         self.mounting = ((), set(), set(), ())
         self.selected_part_id = None
         self.models = {}
@@ -134,8 +144,9 @@ class _BoardCanvas(QWidget):
         view = self.projection()
         board = self.board
         footprint = board_outline(board)
-        board_faces = extruded_faces(view, footprint, -BOARD_THICKNESS, 0, QColor("#216755"),
-                                     QColor("#245659"), QColor("#b79868"))
+        top_col, side_col = SOLDER_MASKS.get(self.mask_color, SOLDER_MASKS["Yeşil"])
+        board_faces = extruded_faces(view, footprint, -BOARD_THICKNESS, 0, QColor(top_col),
+                                     QColor(side_col), QColor("#b79868"))
         face_depth = lambda face: sum(view.coordinates(point)[2] for point in face.points) / len(face.points)
         for face in sorted(board_faces, key=face_depth):
             paint_face(painter, view, face, OUTLINE)

@@ -52,6 +52,13 @@ def filter_drc_issues(issues, category):
         return issues
     rules = DRC_RULE_GROUPS.get(category, {category})
     return tuple(issue for issue in issues if issue.rule in rules)
+
+
+def suggested_nets_for_selection(board, selection, part):
+    nets = {selection[1].net} if selection and selection[0] in {"track", "via"} else set()
+    if part:
+        nets.update(net.name for net in board.nets if any(pad.part == part.id for pad in net.pads))
+    return nets
 SURROUND = QColor("#232d35")
 BOARD = QColor("#2a4844")
 DRILL = QColor("#162b29")
