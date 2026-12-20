@@ -21,8 +21,8 @@ from .model import (
 )
 
 
-COPPER = {"F.Cu": QColor("#e39858"), "In1.Cu": QColor("#9ec78e"), "In2.Cu": QColor("#c786c6"), "B.Cu": QColor("#749bdc")}
-ACTIVE_LAYER = {"F.Cu": "Üst bakır", "In1.Cu": "İç bakır 1", "In2.Cu": "İç bakır 2", "B.Cu": "Alt bakır"}
+COPPER = {"F.Cu": QColor("#e39858"), "B.Cu": QColor("#749bdc")}
+ACTIVE_LAYER = {"F.Cu": "Üst bakır", "B.Cu": "Alt bakır"}
 SURROUND = QColor("#232d35")
 BOARD = QColor("#2a4844")
 DRILL = QColor("#162b29")
@@ -1432,14 +1432,6 @@ class PcbEditor(QWidget):
 
     def show_board(self, board, *, notify):
         previous, self.board = self.board, board
-        if copper_layers(previous) != copper_layers(board):
-            active = self.layer.currentData()
-            blocked = self.layer.blockSignals(True)
-            self.layer.clear()
-            for layer in copper_layers(board):
-                self.layer.addItem(ACTIVE_LAYER[layer], layer)
-            self.layer.setCurrentIndex(max(0, self.layer.findData(active)))
-            self.layer.blockSignals(blocked)
         self.width.setValue(board.width)
         self.height.setValue(board.height)
         for control in (self.width, self.height, self.apply_outline):

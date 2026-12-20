@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from .model import FOUR_LAYERS, LAYERS, CopperPour, DifferentialPair, Keepout, ManufacturingRules, MechanicalHole, NetRule, SilkText, net_track_lengths, validate_board
+from .model import LAYERS, CopperPour, DifferentialPair, Keepout, ManufacturingRules, MechanicalHole, NetRule, SilkText, net_track_lengths, validate_board
 
 
 def decimal(text):
@@ -91,11 +91,7 @@ class BoardSettingsDialog(QDialog):
         outline_tab = QWidget()
         outline_layout = QVBoxLayout(outline_tab)
         stack = QFormLayout()
-        self.layer_count = QComboBox()
-        self.layer_count.addItem("2 katman · F.Cu, B.Cu", 2)
-        self.layer_count.addItem("4 katman · F.Cu, In1.Cu, In2.Cu, B.Cu", 4)
-        self.layer_count.setCurrentIndex(self.layer_count.findData(board.layer_count))
-        stack.addRow("Bakır katmanları", self.layer_count)
+        stack.addRow("Bakır katmanları", QLabel("2 katman · F.Cu, B.Cu"))
         outline_layout.addLayout(stack)
         caption = QLabel(f"Kart sınırı köşeleri, X Y (mm). Boş bırakıldığında {board.width:g} × {board.height:g} mm dikdörtgen kullanılır.")
         caption.setWordWrap(True)
@@ -142,7 +138,7 @@ class BoardSettingsDialog(QDialog):
         self.keepouts = Rows(("Bakır katmanları", "Bileşen", "Köşeler (X Y | X Y)"),
                              ((", ".join(item.layers), "Evet" if item.components else "Hayır",
                                point_text(item.points, " | ")) for item in board.keepouts), self.new_keepout)
-        keepout_help = QLabel("Katmanları virgülle ayırın. Dört katmanlı kartta In1.Cu ve In2.Cu da kullanılabilir. Yalnız bileşenleri engellemek için "
+        keepout_help = QLabel("Katmanları virgülle ayırın (F.Cu, B.Cu). Yalnız bileşenleri engellemek için "
                               "bakır katmanlarını boş bırakıp Bileşen sütununa Evet yazın.")
         keepout_help.setWordWrap(True)
         self.keepouts.layout().insertWidget(0, keepout_help)
@@ -181,8 +177,7 @@ class BoardSettingsDialog(QDialog):
 
     def new_pour(self):
         if name := self.choose_net("Bakır dolgu ekle"):
-            layers = FOUR_LAYERS if self.layer_count.currentData() == 4 else LAYERS
-            layer, ok = QInputDialog.getItem(self, "Dolgu katmanı", "Bakır katmanı", list(layers), len(layers) - 1, False)
+            layer, ok = QInputDialog.getItem(self, "Dolgu katmanı", "Bakır katmanı", list(LAYERS), len(LAYERS) - 1, False)
             if ok:
                 return name, layer, "", 0., .3
         return None
@@ -196,7 +191,7 @@ class BoardSettingsDialog(QDialog):
         width, height = self.board.width, self.board.height
         points = ((width / 4, height / 4), (width / 2, height / 4),
                   (width / 2, height / 2), (width / 4, height / 2))
-        return ", ".join(FOUR_LAYERS if self.layer_count.currentData() == 4 else LAYERS), "Hayır", point_text(points, " | ")
+        return ", ".join(LAYERS), "Hayır", point_text(points, " | ")
 
     def new_pair(self):
         if positive := self.choose_net("Pozitif neti seç"):
@@ -233,7 +228,7 @@ class BoardSettingsDialog(QDialog):
             candidate = replace(self.board, outline=outline, width=width, height=height,
                                 holes=holes, pours=pours, silk=silk, net_rules=rules,
                                 keepouts=tuple(keepouts), manufacturing=limits,
-                                layer_count=self.layer_count.currentData(), differential_pairs=pairs)
+                                layer_count=2, differential_pairs=pairs)
             validate_board(candidate)
         except ValueError as error:
             QMessageBox.warning(self, "Kart ayarları geçersiz", str(error))

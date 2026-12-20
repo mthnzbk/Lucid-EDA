@@ -193,9 +193,6 @@ class MainWindow(QMainWindow, WorkspaceTools):
             examples.addAction(title, lambda checked=False, name=title, create=build: self.open_example(name, create))
         examples.addAction("Uno R3 · hazır PCB yerleşimi", lambda: self.open_pcb_example())
         examples.addAction("NTC · SMD sensör kartı", lambda: self.open_pcb_example("NTC · SMD sensör kartı", sensor_pcb_example))
-        examples.addAction("NTC · dört katman ve iç besleme", lambda: self.open_pcb_example(
-            "NTC · dört katman ve iç besleme", lambda: sensor_pcb_example(four_layers=True),
-        ))
         examples.addAction("74HC00 · hazır PCB yerleşimi", lambda: self.open_pcb_example("74HC00 · hazır PCB yerleşimi", hc00_pcb_example))
         examples.addAction("74HC00 · otomatik yol denemesi", lambda: self.open_pcb_example(
             "74HC00 · otomatik yol denemesi", lambda: hc00_pcb_example(routed=False),

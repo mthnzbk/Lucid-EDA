@@ -17,8 +17,6 @@ from .cam_reader import EXTENSIONS, SCALE, read_layers
 _LAYERS = {
     "Copper,Top": ("Üst bakır", "#fa796a", 20, 0.86, True),
     "Copper,Bot": ("Alt bakır", "#689df5", 10, 0.70, True),
-    "Copper,L2,Inr": ("İç bakır 1", "#9ec78e", 14, 0.7, False),
-    "Copper,L3,Inr": ("İç bakır 2", "#c786c6", 13, 0.7, False),
     "Soldermask,Top": ("Üst lehim maskesi", "#61e6a4", 30, 0.72, False),
     "Soldermask,Bot": ("Alt lehim maskesi", "#4bba9b", 31, 0.72, False),
     "Paste,Top": ("Üst lehim pastası", "#ffb65d", 40, 0.81, False),
@@ -35,7 +33,6 @@ _EXTENSION_FUNCTIONS = {
     ".gtl": "Copper,Top", ".gbl": "Copper,Bot", ".gts": "Soldermask,Top",
     ".gbs": "Soldermask,Bot", ".gtp": "Paste,Top", ".gbp": "Paste,Bot",
     ".gto": "Legend,Top", ".gbo": "Legend,Bot", ".gko": "Profile", ".gm1": "Profile",
-    ".g2": "Copper,L2,Inr", ".g3": "Copper,L3,Inr", ".gt1": "Copper,L2,Inr", ".gt2": "Copper,L3,Inr",
 }
 
 

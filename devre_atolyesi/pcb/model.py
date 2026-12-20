@@ -9,7 +9,6 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPainterPath, QPainterPathStroker, QPolygonF, QTransform
 
 LAYERS = ("F.Cu", "B.Cu")
-FOUR_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 SILK_LAYERS = ("F.SilkS", "B.SilkS")
 Point = tuple[float, float]
 FORMAT_VERSION = 5
@@ -167,8 +166,8 @@ class Board:
     differential_pairs: tuple[DifferentialPair, ...] = ()
 
 
-def copper_layers(board):
-    return FOUR_LAYERS if board.layer_count == 4 else LAYERS
+def copper_layers(board=None):
+    return LAYERS
 
 
 @dataclass(frozen=True)
@@ -326,8 +325,8 @@ def _valid_polygon(points):
 
 
 def validate_board(board: Board) -> None:
-    if type(board.layer_count) is not int or board.layer_count not in (2, 4):
-        raise ValueError("Kart 2 veya 4 bakır katmanlı olmalı.")
+    if type(board.layer_count) is not int or board.layer_count != 2:
+        raise ValueError("Kart yalnızca 2 bakır katmanlı (F.Cu, B.Cu) olabilir.")
     layers = copper_layers(board)
     if not _dimensions(board.width, board.height, minimum=1):
         raise ValueError("Kart ölçüleri 1 ile 9999 mm arasında olmalı.")

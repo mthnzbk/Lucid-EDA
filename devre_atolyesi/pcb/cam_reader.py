@@ -15,7 +15,6 @@ MAX_FILE = 12_000_000
 MAX_FILES = 32
 MAX_JOB = 32_000_000
 EXTENSIONS = {".gbr", ".ger", ".gko", ".gm1", ".gtl", ".gbl", ".gts", ".gbs", ".gto", ".gbo", ".gtp", ".gbp", ".drl", ".xln"}
-EXTENSIONS.update({".g2", ".g3", ".gt1", ".gt2"})
 
 
 @dataclass

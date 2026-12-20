@@ -281,28 +281,19 @@ def fabrication_files(board: Board, *, network: Network | None = None, variant: 
 
     files = {}
     for layer, (copper_name, copper_function, mask_name, mask_function) in COPPER_FILES.items():
-        if layer == "B.Cu":
-            copper_function = f"Copper,L{board.layer_count},Bot"
         strokes = [(track.width, track.points) for track in board.tracks if track.layer == layer]
         files[copper_name] = _gerber_layer(board.height, copper_function, geometry[layer], strokes, contours=pour_contours(board, layer))
         files[mask_name] = _gerber_layer(board.height, mask_function, openings[layer], [], negative=True)
         if paste[layer]:
             paste_name, paste_function = PASTE_FILES[layer]
             files[paste_name] = _gerber_layer(board.height, paste_function, paste[layer], [])
-    if board.layer_count == 4:
-        for index, layer in enumerate(("In1.Cu", "In2.Cu"), 1):
-            paths = [(track.width, track.points) for track in board.tracks if track.layer == layer]
-            fills = pour_contours(board, layer)
-            kind = "Mixed" if fills and paths else "Plane" if fills else "Signal"
-            files[f"ic-{index}-bakir.g{index + 1}"] = _gerber_layer(board.height, f"Copper,L{index + 1},Inr,{kind}",
-                                                                  geometry[layer], paths, contours=fills)
     outline = board_outline(board)
     outline = (*outline, outline[0])
     files["kart-siniri.gko"] = _gerber_layer(board.height, "Profile,NP", [], [(.05, outline)])
     if plated_holes:
-        files["kaplamali-delik.drl"] = _drills(board.height, plated_holes, True, board.layer_count)
+        files["kaplamali-delik.drl"] = _drills(board.height, plated_holes, True, 2)
     if nonplated_holes:
-        files["kaplamasiz-delik.drl"] = _drills(board.height, nonplated_holes, False, board.layer_count)
+        files["kaplamasiz-delik.drl"] = _drills(board.height, nonplated_holes, False, 2)
     for layer, name, function in (("F.SilkS", "ust-baski.gto", "Legend,Top"), ("B.SilkS", "alt-baski.gbo", "Legend,Bot")):
         silk = _silk_contours(board, layer, holes)
         if silk:

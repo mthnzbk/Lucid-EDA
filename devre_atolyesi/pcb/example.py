@@ -93,7 +93,7 @@ def hc00_pcb_example(*, routed=True):
     return project
 
 
-def sensor_pcb_example(*, four_layers=False):
+def sensor_pcb_example():
     sheet = Schematic()
     header = place(sheet, "header_1x3", (-288, 0), "3V3 / OUT / GND")
     header.mirror_x = True
@@ -160,13 +160,6 @@ def sensor_pcb_example(*, four_layers=False):
     board = replace(board, width=23., height=19., parts=tuple(parts.values()), tracks=tracks,
                     vias=(Via("GND", 10.725, 14.), Via("GND", 15.725, 14.)), pours=(ground_pour,),
                     silk=(SilkText("NTC", 18., 7., 1.2),))
-    if four_layers:
-        power_via = Via("3V3", 9.275, 5.5)
-        board = replace(board, layer_count=4, outline=outline,
-                        tracks=(Track("3V3", "F.Cu", .25, (pin("R1", "1"), (power_via.x, power_via.y))), *tracks[1:]),
-                        vias=(*board.vias, power_via),
-                        pours=(replace(ground_pour, layer="In1.Cu"), CopperPour("3V3", "In2.Cu", outline)),
-                        holes=(MechanicalHole(19., 14.5, 2.4, 3.5),))
     project.sections["pcb"] = board_bytes(board)
     return project
 
