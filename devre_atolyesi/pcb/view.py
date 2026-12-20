@@ -30,6 +30,7 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.selection = None
+        self.multi_parts = set()
         self.drag = None
         self.drag_board = None
         self.drag_point = None
@@ -84,6 +85,7 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
                      value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes, "silk": self.board.silk}[kind])
             if not valid:
                 self.selection = None
+        self.multi_parts = {pid for pid in self.multi_parts if any(p.id == pid for p in self.board.parts)}
         if (previous.width, previous.height) != (self.board.width, self.board.height) or not previous.parts:
             if self.isVisible():
                 self.fit()

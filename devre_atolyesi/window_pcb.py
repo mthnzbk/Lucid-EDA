@@ -53,7 +53,18 @@ class WindowPcbMixin:
         dialog = FootprintLibraryDialog(self, self.custom_footprints, used_ids=used)
         if dialog.exec() and dialog.custom_footprints != self.custom_footprints:
             self.custom_footprints = dialog.custom_footprints
+            self.pcb.custom_footprints = self.custom_footprints
             self.project.sections["pcb_footprints"] = footprints_bytes(self.custom_footprints)
+            self.structure_dirty = True
+            self.refresh()
+
+    def on_pcb_footprint_changed(self, part_id, fp_key):
+        part_on_board = next((p for p in self.pcb.board.parts if p.id == part_id), None)
+        if part_on_board is None:
+            return
+        match = next((p for p in physical_parts(self.pcb_network(), self.project.active_variant) if p.key == part_id), None)
+        if match is not None:
+            self.project.footprints[match.assignment_key] = (fp_key, dict(part_on_board.pin_mapping))
             self.structure_dirty = True
             self.refresh()
 

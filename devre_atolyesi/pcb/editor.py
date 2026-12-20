@@ -10,15 +10,17 @@ from PySide6.QtWidgets import (
 from . import model
 from .autorouter import autoroute, copper_rules, default_priorities, hard_violations, keeps_connections, reroute, rip_up_automatic
 from .editor_helpers import (
-    ACTIVE_LAYER, DRC_FILTERS, ROUTER, BoardEdit, choose_reroute_nets_dialog, edit_route_priorities_dialog,
-    filter_drc_issues, qpoint,
+    ACTIVE_LAYER, DRC_FILTERS, MODE_HINTS, ROUTER, BoardEdit, choose_reroute_nets_dialog,
+    edit_route_priorities_dialog, filter_drc_issues, qpoint,
 )
 from .model import Board, PadRef, Track, Via, check_board, clear_automatic_copper_at_part, copper_layers, pad_position, validate_board
+from .pcb_tools import PcbPartToolsPanel, align_pcb_parts, swap_part_footprint, toggle_gnd_pour
 from .view import PcbView
 
 class PcbEditor(QWidget):
     board_changed = Signal(object)
     part_selected = Signal(object)
+    footprint_changed = Signal(str, str)
     sync_requested = Signal()
     export_requested = Signal()
 
@@ -30,6 +32,7 @@ class PcbEditor(QWidget):
         self.route_future = None
         self.route_base = None
         self.all_issues = ()
+        self.custom_footprints = {}
         self.route_job_nets = None
         self.route_timer = QTimer(self)
         self.route_timer.setInterval(80)
@@ -126,24 +129,22 @@ class PcbEditor(QWidget):
             action.clicked.connect(lambda _checked=False, key=mode: self.set_mode(key))
             row.addWidget(action)
             self.mode_buttons[mode] = action
-        rotate = QPushButton("Döndür [R]")
-        rotate.clicked.connect(self.view.rotate_selected)
-        row.addWidget(rotate)
-        fit = QPushButton("Sığdır [F]")
-        fit.clicked.connect(self.view.fit)
-        row.addWidget(fit)
+        for text, cb in (("Döndür [R]", self.view.rotate_selected), ("Sığdır [F]", self.view.fit)):
+            btn = QPushButton(text)
+            btn.clicked.connect(cb)
+            row.addWidget(btn)
         row.addWidget(self.layer)
         row.addWidget(self.show_airwires)
         self.auto_route_button = QPushButton("Otomatik yol")
         self.auto_route_button.clicked.connect(lambda: self.start_autoroute())
         row.addWidget(self.auto_route_button)
-        priorities = QPushButton("Yol öncelikleri…")
-        priorities.clicked.connect(self.choose_route_priorities)
-        row.addWidget(priorities)
-        row.addStretch()
-        export = QPushButton("Gerber ve delik dosyaları…")
-        export.clicked.connect(self.export_requested.emit)
-        row.addWidget(export)
+        for text, cb, stretch in (("Yol öncelikleri…", self.choose_route_priorities, True),
+                                  ("Gerber ve delik dosyaları…", self.export_requested.emit, False)):
+            btn = QPushButton(text)
+            btn.clicked.connect(cb)
+            row.addWidget(btn)
+            if stretch:
+                row.addStretch()
         return row
 
     def inspector(self):
@@ -157,11 +158,9 @@ class PcbEditor(QWidget):
         form = QFormLayout()
         self.width = self.spin(1, 9999, self.board.width, 1)
         self.height = self.spin(1, 9999, self.board.height, 1)
-        form.addRow("Genişlik", self.width)
-        form.addRow("Yükseklik", self.height)
-        form.addRow("Izgara", self.grid)
-        form.addRow("Yol genişliği", self.track_width)
-        form.addRow("Yol köşeleri", self.route_angle)
+        for label, w in (("Genişlik", self.width), ("Yükseklik", self.height), ("Izgara", self.grid),
+                         ("Yol genişliği", self.track_width), ("Yol köşeleri", self.route_angle)):
+            form.addRow(label, w)
         layout.addLayout(form)
         self.apply_outline = QPushButton("Kart sınırını uygula")
         self.apply_outline.clicked.connect(self.resize_outline)
@@ -177,10 +176,9 @@ class PcbEditor(QWidget):
         self.slot_angle = QComboBox()
         for degrees in (0, 90):
             self.slot_angle.addItem(f"{degrees}°", degrees)
-        hole_form.addRow("Delik biçimi", self.hole_shape)
-        hole_form.addRow("Çap", self.hole_diameter)
-        hole_form.addRow("Yuva boyu", self.slot_length)
-        hole_form.addRow("Yuva açısı", self.slot_angle)
+        for label, w in (("Delik biçimi", self.hole_shape), ("Çap", self.hole_diameter),
+                         ("Yuva boyu", self.slot_length), ("Yuva açısı", self.slot_angle)):
+            hole_form.addRow(label, w)
         self.hole_shape.currentIndexChanged.connect(self.update_hole_settings)
         self.hole_diameter.valueChanged.connect(self.update_hole_settings)
         self.slot_length.valueChanged.connect(lambda _: self.view.viewport().update())
@@ -191,6 +189,8 @@ class PcbEditor(QWidget):
         self.reroute_button = QPushButton("Seçili netleri yeniden döşe…")
         self.reroute_button.clicked.connect(self.choose_reroute_nets)
         layout.addWidget(self.reroute_button)
+        self.part_tools = PcbPartToolsPanel(self)
+        layout.addWidget(self.part_tools)
         lock = QPushButton("Seçili yol / via kilidini değiştir")
         lock.clicked.connect(self.toggle_copper_lock)
         layout.addWidget(lock)
@@ -233,13 +233,7 @@ class PcbEditor(QWidget):
         self.view.cursor_style()
         self.view.setFocus()
         self.hole_settings.setVisible(mode == "hole")
-        self.hint({
-            "select": "Bileşen, delik, via ve yol köşelerini sürükleyin. Seçili yolu, via'yı veya deliği Delete ile kaldırabilirsiniz.",
-            "route": "Bağlı bir pad ile başlayın. Boş alana tıklamak köşe ekler. Boşluk tuşu köşe yönünü değiştirir.",
-            "via": "Via eklemek için mevcut bakır yol veya pad üzerine tıklayın.",
-            "hole": "Delik biçimini ve çapını ayarlayıp kartta yerini seçin. Esc seçme aracına döner.",
-            "measure": "Mesafe ölçmek için iki nokta tıklayın. Sağ tık ölçümü temizler, Esc seçme aracına döner.",
-        }[mode])
+        self.hint(MODE_HINTS[mode])
 
     def change_layer(self, layer, *, keep_route=False):
         if not keep_route:
@@ -468,8 +462,23 @@ class PcbEditor(QWidget):
                                                     if issue.point is not None and issue.rule != "unrouted"))
         self.drc_summary.setText(f"{len(board.parts)} parça · {len(self.view.airwires)} eksik bağlantı · {len(issues)} uyarı")
         self.refresh_violations()
+        self.part_tools.refresh(self.selected_part, self.view.multi_parts)
         if notify:
             self.board_changed.emit(board)
+
+    def change_selected_footprint(self, fp_key):
+        part = self.selected_part
+        if part and fp_key and (updated := swap_part_footprint(self.board, part.id, fp_key, self.custom_footprints)):
+            if self.commit(updated, f"{part.ref} kılıfını değiştir"):
+                self.footprint_changed.emit(part.id, fp_key)
+
+    def align_selected_parts(self, mode):
+        updated = align_pcb_parts(self.board, self.view.multi_parts, mode)
+        self.commit(updated, "Bileşenleri hizala")
+
+    def toggle_quick_gnd_pour(self):
+        updated, added = toggle_gnd_pour(self.board, self.view.layer.currentData() if hasattr(self.view.layer, "currentData") else self.layer.currentData())
+        self.commit(updated, "Hızlı GND bakır dökümü ekle" if added else "Hızlı GND bakır dökümünü kaldır")
 
     def refresh_violations(self, *_):
         self.violations.clear()

@@ -72,6 +72,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         self.build_actions()
         self.pcb.board_changed.connect(self.pcb_changed)
         self.pcb.part_selected.connect(lambda part: self.preview3d.select_part(part.id if part else None))
+        self.pcb.footprint_changed.connect(self.on_pcb_footprint_changed)
         self.preview3d.preview_changed.connect(self.preview_changed)
         self.pcb.sync_requested.connect(self.sync_pcb)
         self.pcb.export_requested.connect(self.export_pcb)

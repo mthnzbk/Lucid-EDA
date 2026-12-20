@@ -23,6 +23,13 @@ from .model import (
 
 COPPER = {"F.Cu": QColor("#e39858"), "B.Cu": QColor("#749bdc")}
 ACTIVE_LAYER = {"F.Cu": "Üst bakır", "B.Cu": "Alt bakır"}
+MODE_HINTS = {
+    "select": "Bileşen, delik, via ve yol köşelerini sürükleyin. Seçili yolu, via'yı veya deliği Delete ile kaldırabilirsiniz.",
+    "route": "Bağlı bir pad ile başlayın. Boş alana tıklamak köşe ekler. Boşluk tuşu köşe yönünü değiştirir.",
+    "via": "Via eklemek için mevcut bakır yol veya pad üzerine tıklayın.",
+    "hole": "Delik biçimini ve çapını ayarlayıp kartta yerini seçin. Esc seçme aracına döner.",
+    "measure": "Mesafe ölçmek için iki nokta tıklayın. Sağ tık ölçümü temizler, Esc seçme aracına döner.",
+}
 DRC_FILTERS = (
     ("Tüm kurallar", "all"),
     ("Kısa devre", "short"),

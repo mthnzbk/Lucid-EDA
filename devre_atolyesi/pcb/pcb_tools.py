@@ -1,0 +1,154 @@
+from dataclasses import replace
+
+from PySide6.QtWidgets import (
+    QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
+
+from .footprints import FOOTPRINTS
+from .model import CopperPour, PadRef
+
+
+def align_pcb_parts(board, part_ids, mode):
+    selected = [p for p in board.parts if p.id in part_ids]
+    if len(selected) < 2:
+        return board
+    coords = {}
+    if mode == "left":
+        target = min(p.x for p in selected)
+        coords = {p.id: (target, p.y) for p in selected}
+    elif mode == "right":
+        target = max(p.x for p in selected)
+        coords = {p.id: (target, p.y) for p in selected}
+    elif mode == "top":
+        target = min(p.y for p in selected)
+        coords = {p.id: (p.x, target) for p in selected}
+    elif mode == "bottom":
+        target = max(p.y for p in selected)
+        coords = {p.id: (p.x, target) for p in selected}
+    elif mode == "h_dist" and len(selected) >= 3:
+        ordered = sorted(selected, key=lambda p: p.x)
+        x0, x1 = ordered[0].x, ordered[-1].x
+        step = (x1 - x0) / (len(ordered) - 1)
+        coords = {p.id: (round(x0 + i * step, 2), p.y) for i, p in enumerate(ordered)}
+    elif mode == "v_dist" and len(selected) >= 3:
+        ordered = sorted(selected, key=lambda p: p.y)
+        y0, y1 = ordered[0].y, ordered[-1].y
+        step = (y1 - y0) / (len(ordered) - 1)
+        coords = {p.id: (p.x, round(y0 + i * step, 2)) for i, p in enumerate(ordered)}
+    if not coords:
+        return board
+    parts = tuple(replace(p, x=coords[p.id][0], y=coords[p.id][1]) if p.id in coords else p for p in board.parts)
+    return replace(board, parts=parts)
+
+
+def toggle_gnd_pour(board, layer):
+    margin = max(0.5, board.manufacturing.edge)
+    pts = (
+        (margin, margin),
+        (board.width - margin, margin),
+        (board.width - margin, board.height - margin),
+        (margin, board.height - margin),
+    )
+    existing = [p for p in board.pours if p.net == "GND" and p.layer == layer]
+    if existing:
+        pours = tuple(p for p in board.pours if not (p.net == "GND" and p.layer == layer))
+        return replace(board, pours=pours), False
+    pour = CopperPour("GND", layer, pts, thermal_gap=0.35, spoke_width=0.3)
+    return replace(board, pours=(*board.pours, pour)), True
+
+
+def swap_part_footprint(board, part_id, fp_key, custom_footprints):
+    fp = custom_footprints.get(fp_key) or FOOTPRINTS.get(fp_key)
+    part = next((p for p in board.parts if p.id == part_id), None)
+    if fp is None or part is None:
+        return None
+    old_pads = part.footprint.pads
+    new_nums = {p.number for p in fp.pads}
+    remap = {}
+    if len(old_pads) == len(fp.pads):
+        remap = {op.number: np.number for op, np in zip(old_pads, fp.pads)}
+    mapping = dict(part.pin_mapping)
+    if mapping and not all(v in new_nums for v in mapping.values()):
+        if remap:
+            mapping = {k: remap.get(v, v) for k, v in mapping.items()}
+        elif len(mapping) <= len(fp.pads):
+            mapping = {k: np.number for k, np in zip(mapping, fp.pads)}
+    parts = tuple(
+        replace(p, footprint=fp, pin_mapping=mapping) if p.id == part_id else p
+        for p in board.parts
+    )
+    nets = board.nets
+    if remap and any(k != v for k, v in remap.items()):
+        nets = tuple(
+            replace(
+                net,
+                pads=tuple(
+                    PadRef(ref.part_id, remap.get(ref.pad, ref.pad)) if ref.part_id == part_id else ref
+                    for ref in net.pads
+                ),
+            )
+            for net in board.nets
+        )
+    return replace(board, parts=parts, nets=nets)
+
+
+class PcbPartToolsPanel(QWidget):
+    def __init__(self, editor):
+        super().__init__(editor)
+        self.editor = editor
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 4, 0, 4)
+        layout.setSpacing(4)
+
+        self.part_label = QLabel("Kılıf değiştir (bileşen seçin)")
+        self.part_label.setWordWrap(True)
+        layout.addWidget(self.part_label)
+
+        fp_row = QHBoxLayout()
+        self.footprint_combo = QComboBox()
+        self.footprint_combo.setMinimumContentsLength(10)
+        self.apply_fp = QPushButton("Uygula")
+        self.apply_fp.clicked.connect(lambda: self.editor.change_selected_footprint(self.footprint_combo.currentData()))
+        fp_row.addWidget(self.footprint_combo, 1)
+        fp_row.addWidget(self.apply_fp)
+        layout.addLayout(fp_row)
+
+        align_row = QHBoxLayout()
+        self.align_buttons = []
+        for label, mode in (("Sol", "left"), ("Sağ", "right"), ("Üst", "top"), ("Alt", "bottom"), ("Yatay", "h_dist"), ("Dikey", "v_dist")):
+            btn = QPushButton(label)
+            btn.setMaximumWidth(46)
+            btn.clicked.connect(lambda _=False, m=mode: self.editor.align_selected_parts(m))
+            align_row.addWidget(btn)
+            self.align_buttons.append(btn)
+        layout.addLayout(align_row)
+
+        self.gnd_pour_btn = QPushButton("Hızlı GND bakır dökümü (F.Cu/B.Cu)")
+        self.gnd_pour_btn.clicked.connect(self.editor.toggle_quick_gnd_pour)
+        layout.addWidget(self.gnd_pour_btn)
+        self.refresh(None, ())
+
+    def refresh(self, part, multi_ids):
+        count = len(multi_ids)
+        for btn in self.align_buttons:
+            btn.setEnabled(count >= 2)
+        self.footprint_combo.setEnabled(part is not None)
+        self.apply_fp.setEnabled(part is not None)
+        if part is None:
+            self.part_label.setText("Kılıf değiştir (Shift+tık: çoklu seçim)")
+            self.footprint_combo.clear()
+            return
+        self.part_label.setText(f"{part.ref} · {part.footprint.name}" + (f" (+{count - 1})" if count > 1 else ""))
+        all_fps = {**FOOTPRINTS, **self.editor.custom_footprints}
+        pad_n = len(part.footprint.pads)
+        ordered = sorted(all_fps.items(), key=lambda kv: (len(kv[1].pads) != pad_n, kv[1].name))
+        self.footprint_combo.blockSignals(True)
+        self.footprint_combo.clear()
+        current_idx = -1
+        for idx, (key, fp) in enumerate(ordered):
+            self.footprint_combo.addItem(f"{fp.name} ({len(fp.pads)} pad)", key)
+            if fp.name == part.footprint.name:
+                current_idx = idx
+        if current_idx >= 0:
+            self.footprint_combo.setCurrentIndex(current_idx)
+        self.footprint_combo.blockSignals(False)

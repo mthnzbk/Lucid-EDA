@@ -149,13 +149,27 @@ class PcbRenderMixin:
 
     def draw_footprint(self, painter, part):
         footprint = part.footprint
-        selected = self.selection == ("part", part.id)
+        selected = self.selection == ("part", part.id) or part.id in getattr(self, "multi_parts", ())
         painter.save()
         painter.translate(part.x, part.y)
         painter.rotate(part.rotation)
         painter.setPen(QPen(SELECTED if selected else SILK, 0.24 if selected else 0.16))
         painter.setBrush(QColor(19, 32, 29, 95))
-        painter.drawRect(QRectF(-footprint.width / 2, -footprint.height / 2, footprint.width, footprint.height))
+        w, h = footprint.width, footprint.height
+        name = footprint.name.casefold()
+        if name.startswith("smd elektrolitik"):
+            chamfer = min(w, h) * 0.18
+            poly = QPolygonF([
+                QPointF(-w / 2 + chamfer, -h / 2), QPointF(w / 2, -h / 2), QPointF(w / 2, h / 2),
+                QPointF(-w / 2 + chamfer, h / 2), QPointF(-w / 2, h / 2 - chamfer), QPointF(-w / 2, -h / 2 + chamfer),
+            ])
+            painter.drawPolygon(poly)
+        else:
+            painter.drawRect(QRectF(-w / 2, -h / 2, w, h))
+        if name.startswith(("sod-", "sma ", "smb ", "smd led", "smd elektrolitik", "smd tantal")):
+            bar_x = w / 2 - 0.18 if not name.startswith("smd tantal") else -w / 2 + 0.18
+            painter.setPen(QPen(SELECTED if selected else SILK, 0.28))
+            painter.drawLine(QPointF(bar_x, -h / 2 + 0.1), QPointF(bar_x, h / 2 - 0.1))
         painter.restore()
         font = QFont("Segoe UI")
         font.setPointSizeF(1.35)

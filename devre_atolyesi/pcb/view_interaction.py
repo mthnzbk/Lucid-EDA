@@ -108,10 +108,24 @@ class PcbInteractionMixin:
         self.viewport().setToolTip("")
         self.viewport().update()
 
-    def select_at(self, point):
+    def select_at(self, point, *, shift=False):
         self.marked_point = None
         hole = self.hole_at(point)
         part = self.part_at(point) if hole is None else None
+        if shift and part is not None:
+            if self.selection and self.selection[0] == "part":
+                self.multi_parts.add(self.selection[1])
+            if part.id in self.multi_parts:
+                self.multi_parts.remove(part.id)
+            else:
+                self.multi_parts.add(part.id)
+            self.selection = ("part", part.id)
+            self.drag = None
+            self.editor.hint(f"{len(self.multi_parts)} bileşen seçili. Sağ panelden hizalayabilirsiniz.")
+            self.editor.part_selected.emit(part)
+            self.editor.part_tools.refresh(part, self.multi_parts)
+            return
+        self.multi_parts = {part.id} if part is not None else set()
         if hole is not None:
             self.selection = ("hole", hole)
             self.drag = Drag("hole", hole, point)
@@ -148,6 +162,7 @@ class PcbInteractionMixin:
             self.drag = None
             self.editor.hint("Bileşenleri sürükleyin. Yol çizmek için Y tuşuna basın.")
         self.editor.part_selected.emit(part)
+        self.editor.part_tools.refresh(part, self.multi_parts)
         if self.selection and self.selection[0] in ("track", "via") and self.selection[1].locked:
             self.editor.hint("Seçili bakır kilitli. Düzenlemek için kilidi açın.")
 
@@ -219,7 +234,7 @@ class PcbInteractionMixin:
             point = self.scene_point(event)
             self.pointer = point
             if self.editor.mode == "select":
-                self.select_at(point)
+                self.select_at(point, shift=bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
             elif self.editor.mode == "hole":
                 self.put_hole(point)
             elif self.editor.mode == "measure":

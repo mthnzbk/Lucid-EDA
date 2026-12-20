@@ -34,6 +34,7 @@ class WindowProjectMixin:
             board = Board()
             self.pcb_error = str(error)
         with QSignalBlocker(self.pcb.history):
+            self.pcb.custom_footprints = self.custom_footprints
             self.pcb.set_board(board)
         self.preview3d.set_board(board)
         preview_error = ""
