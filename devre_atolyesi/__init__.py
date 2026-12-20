@@ -1,0 +1,1 @@
+"""Devre Atölyesi masaüstü uygulaması."""
