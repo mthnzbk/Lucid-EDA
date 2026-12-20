@@ -131,6 +131,9 @@ class ComponentItem(QGraphicsItem):
         if component.kind == "net_label":
             self.setToolTip(component.value)
         self.pins = {pin.key: PinItem(component.ref, pin, self) for pin in self.symbol.pins}
+        self.live_glow: float = 0.0
+        self.live_lit = None
+        self.live_closed: bool | None = None
 
     def orient(self):
         component = self.component
@@ -238,6 +241,16 @@ class ComponentItem(QGraphicsItem):
         if kind in {"net_label", "sheet_port"} and self.component.options.scope == "local":
             painter.setPen(QPen(STROKE, 1.6, Qt.PenStyle.DashLine))
         symbol_body(painter, kind)
+        if kind == "led" and self.live_glow > 0.05:
+            alpha = min(210, int(60 + self.live_glow * 150))
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(255, 90, 50, alpha))
+            painter.drawEllipse(QRectF(-16, -16, 32, 32))
+            painter.restore()
+        elif kind in {"switch", "button"} and self.live_closed is not None:
+            badge_col = QColor("#1e8e5a") if self.live_closed else QColor("#9e3d32")
+            self.marker_label(painter, "ON" if self.live_closed else "OFF", QRectF(-18, -32, 36, 12), badge_col, 8)
         value = self.component.value
         if kind in {"ground", "vcc"}:
             self.marker_label(painter, "GND" if kind == "ground" else value, QRectF(-32, 10 if kind == "ground" else -22, 64, 14))
@@ -380,7 +393,7 @@ class ComponentItem(QGraphicsItem):
         _, scale = self.display_layout()
         painter.save()
         painter.scale(scale, scale)
-        display_art(painter, art)
+        display_art(painter, art, self.live_lit or frozenset())
         painter.restore()
         self.draw_fields(painter, QRectF(-60, body.top() - 15, 120, 14), QRectF(-100, body.bottom() + 2, 200, 15))
 
@@ -427,6 +440,7 @@ class WireItem(QGraphicsPathItem):
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.highlighted = False
         self.net_label = ""
+        self.live_voltage: float | None = None
 
     def shape(self):
         stroker = QPainterPathStroker()
@@ -444,6 +458,11 @@ class WireItem(QGraphicsPathItem):
             if self.highlighted:
                 painter.setPen(pen)
                 painter.drawPath(self.path())
+        if self.live_voltage is not None:
+            v = self.live_voltage
+            color = "#d93829" if v >= 2.2 else "#2268b8" if v <= 0.4 and v >= -0.4 else "#7b46a8" if v < -0.4 else "#d4821c"
+            pen.setColor(QColor(color))
+            pen.setWidthF(2.6)
         if self.highlighted:
             pen.setColor(NET_HIGHLIGHT)
             pen.setWidthF(3.4)

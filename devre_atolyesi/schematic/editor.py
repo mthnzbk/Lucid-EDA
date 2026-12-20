@@ -12,6 +12,7 @@ from .model import (
     GRID, Component, Endpoint, Note, Point, Schematic, Wire, WireTap, WireTarget,
     reshape_route, simplify_route, snap, wire_points,
 )
+from .live_sim import apply_live_frame_to_scene, clear_live_sim_on_scene
 from .scene_routing import RouteDrag, SceneRoutingMixin, SchematicEdit, path_through
 from .view import SchematicView
 from .wire_assist import (
@@ -30,6 +31,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
     net_changed = Signal(object)
     note_requested = Signal(object)
     note_edit_requested = Signal(str)
+    live_switch_toggled = Signal(str)
     component_open_requested = Signal(str)
     pcb_probe_requested = Signal(object)
     symbol_placed = Signal(str)
@@ -66,6 +68,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         self.show_title_block = False
         self.title_block_info: dict | None = None
         self.op_badges: list[tuple[float, float, str]] = []
+        self.live_sim_active = False
         self.drag_pin_snapshot: dict[str, dict[str, Point]] = {}
         self.create_preview()
         self.selectionChanged.connect(self.refresh_handles)
@@ -366,6 +369,12 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             self.place_symbol_at(self.placing, point, draft=draft)
         elif self.tool == "select":
             hits = self.items(position)
+            if self.live_sim_active:
+                comp = next((i for i in hits if isinstance(i, ComponentItem) and i.component.kind in {"switch", "button"}), None)
+                if comp is not None:
+                    self.live_switch_toggled.emit(comp.component.ref)
+                    event.accept()
+                    return
             handle = next((item for item in hits if item in self.handles), None)
             if handle is not None:
                 item, index, segment = self.handles[handle]
@@ -480,5 +489,11 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             painter.setPen(QColor("#0b4c66"))
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
         painter.restore()
+
+    def apply_live_frame(self, frame):
+        apply_live_frame_to_scene(self, frame)
+
+    def clear_live_sim(self):
+        clear_live_sim_on_scene(self)
 
 

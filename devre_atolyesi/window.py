@@ -23,8 +23,9 @@ from .pcb.footprint_library import footprints_bytes, load_footprints
 from .pcb.model import Board, board_bytes, load_board
 from .preview3d.view import BoardPreview
 from .project import PRIMARY_SHEET, Project
-from .schematic.demo import EXAMPLES, pwm_example
+from .schematic.demo import EXAMPLES
 from .schematic.editor import SchematicScene, SchematicView
+from .schematic.live_sim import LiveSimBar, LiveSimController
 from .schematic.graphics import ComponentItem
 from .schematic.library import POWERED_GATE_KINDS, SYMBOLS
 from .schematic.model import SCHEMATIC_MARKERS
@@ -78,7 +79,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         self.pcb.export_requested.connect(self.export_pcb)
         self.pcb.history.indexChanged.connect(self.refresh)
         self.tabs.currentChanged.connect(self.switch_design_tab)
-        self.install_project(Project(pwm_example()), "Uno R3 · PWM LED örneği")
+        self.install_project(Project(), "Adsız proje")
 
     def schematic_tab(self):
         tab = QWidget()
@@ -107,6 +108,12 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         self.sheet_picker.setAccessibleName("Şema sayfası")
         self.sheet_picker.textActivated.connect(self.switch_sheet)
         row.addWidget(self.sheet_picker)
+        self.live_sim = LiveSimController(self)
+        self.live_sim.set_source(lambda: (self.live_pages(), self.project.module_pages, self.sheet_name, self.project.active_variant))
+        self.live_sim.frame_ready.connect(lambda frame: self.scene.apply_live_frame(frame))
+        self.live_sim.stopped.connect(lambda: self.scene.clear_live_sim())
+        self.live_sim_bar = LiveSimBar(self.live_sim, self)
+        row.addWidget(self.live_sim_bar)
         row.addStretch()
         row.addWidget(QLabel("Tekerlekle yakınlaştır · Orta tuşla kaydır"))
         layout.addWidget(controls)
@@ -420,6 +427,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         scene.net_resolver = lambda endpoint: self.highlighted_members(scene, endpoint)
         scene.net_name_resolver = lambda endpoint: self.resolved_net_name(scene, endpoint)
         scene.symbol_placed.connect(self.record_recent_symbol)
+        scene.live_switch_toggled.connect(self.live_sim.toggle_switch)
         self.sync_scene_view_options(scene)
         scene.default_net_scope = lambda: (
             "local" if any(
