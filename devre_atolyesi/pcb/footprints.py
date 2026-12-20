@@ -1,4 +1,6 @@
 from .model import Footprint, PadSpec
+from .smd_footprints import SMD_FOOTPRINTS
+from ..schematic.catalog import MCU_FOOTPRINT_DEFAULTS
 from ..schematic.packages import HC00_UNIT_KINDS
 
 
@@ -54,6 +56,7 @@ FOOTPRINTS = {
        for rows, count in ((1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 8), (1, 16), (2, 3), (2, 4), (2, 5), (2, 20))},
     **{f"terminal_{count}": screw_terminal(count) for count in (2, 3, 4, 6)},
     **{f"dip{count}": dip(count, 15.24 if count == 40 else 7.62) for count in (4, 8, 14, 16, 18, 20, 28, 40)},
+    **SMD_FOOTPRINTS,
 }
 
 DEFAULTS = {
@@ -62,6 +65,7 @@ DEFAULTS = {
     "button": "switch_2pin_508", "connector": "hdr_1x2", "raspberry_pi_40": "hdr_2x20",
     "opamp_a": "dip8", "opamp_b": "dip8", "test_point": "hdr_1x2",
     **{kind: "dip14" for kind in HC00_UNIT_KINDS},
+    **MCU_FOOTPRINT_DEFAULTS,
 }
 
 

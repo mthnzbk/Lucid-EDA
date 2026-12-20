@@ -52,11 +52,11 @@ def panel(kind, name, group, left, right=(), *, prefix="U", value=None, side=112
         DISPLAY_ART[kind] = art
 
 
-def chip(kind, name, group, signals, *, package=None, **roles):
+def chip(kind, name, group, signals, *, package=None, side=112, **roles):
     pins = tuple((str(index), label) for index, label in enumerate(signals.split(), 1))
     midpoint = (len(pins) + 1) // 2
     caption = f"{name} ({package})" if package else name
-    panel(kind, caption, group, pins[:midpoint], pins[midpoint:][::-1], value=name, **roles)
+    panel(kind, caption, group, pins[:midpoint], pins[midpoint:][::-1], value=name, side=side, **roles)
 
 
 def two_terminal(kind, name, group, prefix, value, first="1", second="2"):
@@ -278,3 +278,10 @@ mcu("pic16f877a", "PIC16F877A", PIC,
 mcu("pic18f4550", "PIC18F4550", PIC,
     "RE3/MCLR RA0/AN0 RA1/AN1 RA2/AN2 RA3/AN3 RA4/T0CKI RA5/AN4 RE0/AN5 RE1/AN6 RE2/AN7 VDD VSS OSC1 RA6/OSC2 RC0 RC1/CCP2 RC2/CCP1 VUSB RD0 RD1 "
     "RD2 RD3 RC4/D− RC5/D+ RC6/TX RC7/RX RD4 RD5 RD6 RD7 VSS VDD RB0/INT0 RB1/INT1 RB2/INT2 RB3 RB4 RB5/PGM RB6/PGC RB7/PGD")
+
+from .catalog_esp32 import ESP32_FOOTPRINT_DEFAULTS, register_esp32
+from .catalog_mcu_avr_pic import MCU_AVR_PIC_DEFAULTS, register_mcu_avr_pic
+
+register_mcu_avr_pic(chip)
+register_esp32(chip)
+MCU_FOOTPRINT_DEFAULTS = {**MCU_AVR_PIC_DEFAULTS, **ESP32_FOOTPRINT_DEFAULTS}
