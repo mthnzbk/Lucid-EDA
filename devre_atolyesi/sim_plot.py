@@ -1,3 +1,5 @@
+from math import log10
+
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
@@ -153,3 +155,60 @@ class TracePlot(QWidget):
         painter.setPen(self.palette().text().color())
         painter.drawText(QPointF(frame.left(), frame.bottom() + 18), "0")
         painter.drawText(QPointF(frame.right() - 55, frame.bottom() + 18), f"{self.times[-1] * 1000:.4g}")
+
+
+class BodePlot(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setMinimumSize(490, 240)
+        self.freqs = ()
+        self.mags = ()
+        self.phases = ()
+
+    def set_bode(self, freqs, mags, phases):
+        self.freqs, self.mags, self.phases = tuple(freqs), tuple(mags), tuple(phases)
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), self.palette().base())
+        frame = QRectF(56, 14, max(40.0, self.width() - 108), max(40.0, self.height() - 42))
+        painter.setPen(self.palette().text().color())
+        painter.drawRect(frame)
+        painter.drawText(QPointF(8, 22), "dB")
+        painter.drawText(QPointF(frame.right() + 6, 22), "Faz°")
+        if not self.freqs or not self.mags:
+            return
+        lf0, lf1 = log10(self.freqs[0]), log10(self.freqs[-1])
+        lf_span = max(1e-6, lf1 - lf0)
+        m_low, m_high = min(self.mags), max(self.mags)
+        if m_high - m_low < 1.0:
+            m_low -= 1.0
+            m_high += 1.0
+        p_low, p_high = min(self.phases), max(self.phases)
+        if p_high - p_low < 10.0:
+            p_low -= 10.0
+            p_high += 10.0
+        for tick in range(5):
+            y = frame.bottom() - tick * frame.height() / 4
+            painter.setPen(self.palette().mid().color())
+            painter.drawLine(QPointF(frame.left(), y), QPointF(frame.right(), y))
+            painter.setPen(QColor("#0d7398"))
+            painter.drawText(QRectF(2, y - 7, 50, 14), Qt.AlignmentFlag.AlignRight, f"{m_low + (m_high - m_low) * tick / 4:.3g}")
+            painter.setPen(QColor("#d95f02"))
+            painter.drawText(QPointF(frame.right() + 4, y + 4), f"{p_low + (p_high - p_low) * tick / 4:.3g}")
+        mag_path, ph_path = QPainterPath(), QPainterPath()
+        for i, (f, m, ph) in enumerate(zip(self.freqs, self.mags, self.phases)):
+            x = frame.left() + frame.width() * (log10(f) - lf0) / lf_span
+            ym = frame.bottom() - frame.height() * (m - m_low) / (m_high - m_low)
+            yp = frame.bottom() - frame.height() * (ph - p_low) / (p_high - p_low)
+            mag_path.moveTo(x, ym) if i == 0 else mag_path.lineTo(x, ym)
+            ph_path.moveTo(x, yp) if i == 0 else ph_path.lineTo(x, yp)
+        painter.setPen(QPen(QColor("#0d7398"), 2))
+        painter.drawPath(mag_path)
+        painter.setPen(QPen(QColor("#d95f02"), 1.6, Qt.PenStyle.DashLine))
+        painter.drawPath(ph_path)
+        painter.setPen(self.palette().text().color())
+        painter.drawText(QPointF(frame.left(), frame.bottom() + 16), f"{self.freqs[0]:.4g} Hz")
+        painter.drawText(QPointF(frame.right() - 62, frame.bottom() + 16), f"{self.freqs[-1]:.4g} Hz")

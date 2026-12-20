@@ -6,7 +6,9 @@ from .network import readable_path
 from .packages import HC00_GATE_PINS, HC00_UNIT_KINDS
 
 
-LOGIC_KINDS = HC00_UNIT_KINDS | {"74hc00", "74hc14", "74hc595"}
+LOGIC_KINDS = HC00_UNIT_KINDS | {"74hc00", "74hc04", "74hc08", "74hc14", "74hc32", "74hc86", "74hc595"}
+QUAD_2IN_PINS = (("1", "2", "3"), ("4", "5", "6"), ("8", "9", "10"), ("11", "12", "13"))
+QUAD_OPS = {"74hc08": "and", "74hc32": "or", "74hc86": "xor"}
 SCHMITT_PINS = (("1", "2"), ("3", "4"), ("5", "6"), ("9", "8"), ("11", "10"), ("13", "12"))
 REGISTER_INPUTS = ("14", "11", "12", "10", "13")  # SER, SRCLK, RCLK, /SRCLR, /OE
 REGISTER_OUTPUTS = ("15", "1", "2", "3", "4", "5", "6", "7", "9")  # QA–QH, QH'
@@ -45,20 +47,34 @@ class Gate:
     inputs: tuple[Node, ...]
     output: int
     schmitt: bool = False
+    op: str = "nand"
 
     def level(self, voltage, previous):
         rails = self.power.range(voltage)
         if rails is None:
             return None
-        if self.schmitt:
+        if self.schmitt or self.op == "not":
             if self.inputs[0] is None:
                 return None
-            bit = read_input(voltage, self.inputs[0], rails, low=.35, high=.56)
+            low, high = (.35, .56) if self.schmitt else (.30, .70)
+            bit = read_input(voltage, self.inputs[0], rails, low=low, high=high)
             return previous if bit is None else not bit
         bits = tuple(read_input(voltage, pin, rails) for pin in self.inputs)
-        if False in bits:
-            return True
-        return None if None in bits else False
+        if None in bits:
+            if self.op == "nand" and False in bits:
+                return True
+            if self.op == "and" and False in bits:
+                return False
+            if self.op == "or" and True in bits:
+                return True
+            return None
+        if self.op == "and":
+            return all(bits)
+        if self.op == "or":
+            return any(bits)
+        if self.op == "xor":
+            return sum(bits) % 2 == 1
+        return not all(bits)
 
 
 @dataclass(frozen=True)
@@ -146,10 +162,10 @@ def compile_logic(network, indices, variant):
     gates = []
     registers = []
 
-    def add_gates(pin_map, power, pin_groups, schmitt=False):
+    def add_gates(pin_map, power, pin_groups, schmitt=False, op="nand"):
         for *inputs, output in pin_groups:
             if (node := pin_map.get(output)) is not None:
-                gates.append(Gate(power, tuple(pin_map.get(key) for key in inputs), node, schmitt))
+                gates.append(Gate(power, tuple(pin_map.get(key) for key in inputs), node, schmitt, op))
 
     for path, sheet in network.pages.items():
         for part in sheet.components.values():
@@ -174,6 +190,12 @@ def compile_logic(network, indices, variant):
             elif part.kind == "74hc14":
                 power = Power(pin_map.get("14"), pin_map.get("7"))
                 add_gates(pin_map, power, SCHMITT_PINS, schmitt=True)
+            elif part.kind == "74hc04":
+                power = Power(pin_map.get("14"), pin_map.get("7"))
+                add_gates(pin_map, power, SCHMITT_PINS, op="not")
+            elif part.kind in QUAD_OPS:
+                power = Power(pin_map.get("14"), pin_map.get("7"))
+                add_gates(pin_map, power, QUAD_2IN_PINS, op=QUAD_OPS[part.kind])
             else:
                 power = Power(pin_map.get("16"), pin_map.get("8"))
                 inputs = tuple(pin_map.get(pin) for pin in REGISTER_INPUTS)

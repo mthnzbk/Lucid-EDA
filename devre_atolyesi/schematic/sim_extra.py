@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from math import hypot, tanh
+from math import exp, hypot, tanh
+import re
 
 from .model import Endpoint
 from .sim_models import Element, number
@@ -19,7 +20,7 @@ REGULATORS = {
     "ams1117_50": (5.0, 1.1, ("3", "1", "2")),
     "lm317": (1.25, 1.5, ("3", "1", "2")),
 }
-EXTRA_KINDS = POT_KINDS | set(OPAMP_PINS) | set(REGULATORS) | {"ne555"}
+EXTRA_KINDS = POT_KINDS | set(OPAMP_PINS) | set(REGULATORS) | {"ne555", "ne556", "pc817", "triac", "lm2596_module"}
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,46 @@ def build_extra_elements(part, path, name, wired, indices, elements, opamps, reg
         elements.append(el)
         timers.append(spec)
         return True
+    if part.kind == "ne556":
+        n_gnd = indices.get((path, Endpoint(part.ref, "7")))
+        n_vcc = indices.get((path, Endpoint(part.ref, "14")))
+        if n_gnd is None or n_vcc is None:
+            raise ValueError(f"{name} için GND (7) ve VCC (14) pinlerini bağlayın.")
+        for side, (disch, thres, ctrl, reset, out, trig) in (
+            ("1", ("1", "2", "3", "4", "5", "6")),
+            ("2", ("13", "12", "11", "10", "9", "8")),
+        ):
+            eps = {k: Endpoint(part.ref, k) for k in (disch, thres, ctrl, reset, out, trig)}
+            if any(ep in wired for ep in (eps[out], eps[trig], eps[thres])):
+                spec = Ne555Spec(
+                    f"{name}.{side}", n_gnd, n_vcc, indices[(path, eps[trig])], indices[(path, eps[thres])],
+                    indices[(path, eps[out])], indices[(path, eps[disch])],
+                    indices[(path, eps[ctrl])] if eps[ctrl] in wired else None,
+                    indices[(path, eps[reset])] if eps[reset] in wired else None,
+                )
+                elements.append(Element(spec.name, "ne556", (spec.out, n_gnd, n_vcc, spec.trig, spec.thres, spec.disch), ()))
+                timers.append(spec)
+        return True
+    if part.kind == "pc817":
+        n1, n2, n3, n4 = (indices[(path, Endpoint(part.ref, k))] for k in ("1", "2", "3", "4"))
+        el = Element(name, "pc817", (n1, n2, n4, n3), ())
+        elements.append(el)
+        regs.append(el)
+        return True
+    if part.kind == "triac":
+        n1, n2, ng = (indices[(path, Endpoint(part.ref, k))] for k in ("MT1", "MT2", "G"))
+        el = Element(name, "triac", (n1, n2, ng), ())
+        elements.append(el)
+        regs.append(el)
+        return True
+    if part.kind == "lm2596_module":
+        vin_p, vin_n, vout_p, vout_n = (indices[(path, Endpoint(part.ref, k))] for k in ("VIN_P", "VIN_N", "VOUT_P", "VOUT_N"))
+        m = re.search(r"(\d+(?:[.,]\d+)?)\s*v", part.value, re.IGNORECASE)
+        v_reg = float(m[1].replace(",", ".")) if m else 5.0
+        el = Element(name, "lm2596_module", (vout_p, vout_n, vin_p, vin_n), (v_reg, 1.5))
+        elements.append(el)
+        regs.append(el)
+        return True
     return False
 
 
@@ -136,6 +177,34 @@ def stamp_extra_nonlinear(opamps, regs, matrix, rhs, row_of, at, voltage):
                 if c_node in row_of:
                     matrix[r][row_of[c_node]] -= s_in * g_out * dv
     for el in regs:
+        if el.kind == "pc817":
+            na, nk, nc, ne = el.nodes
+            vd = voltage(at, na) - voltage(at, nk)
+            vce = voltage(at, nc) - voltage(at, ne)
+            i_led = max(0.0, (vd - 1.15) / 25.0) if vd > 1.15 else 0.0
+            g_led = 1 / 25.0 if vd > 1.15 else 1e-9
+            _stamp_norton(matrix, rhs, row_of, na, nk, g_led, 1.15 if vd > 1.15 else 0.0)
+            i_ce = i_led * tanh(max(0.0, vce) / 0.15)
+            g_ce = 1e-6 + (i_led / 0.15) * (1.0 - tanh(max(0.0, vce) / 0.15) ** 2)
+            _stamp_norton(matrix, rhs, row_of, nc, ne, g_ce, vce - i_ce / g_ce if g_ce > 1e-9 else 0.0)
+            continue
+        if el.kind == "triac":
+            mt1, mt2, ng = el.nodes
+            vg = abs(voltage(at, ng) - voltage(at, mt1))
+            g_mt = 2.0 if vg > 0.8 else 1e-9
+            _stamp_norton(matrix, rhs, row_of, mt2, mt1, g_mt, 0.0)
+            _stamp_norton(matrix, rhs, row_of, ng, mt1, 1 / 150.0 if vg > 0.7 else 1e-6, 0.0)
+            continue
+        if el.kind == "lm2596_module":
+            vout_p, vout_n, vin_p, vin_n = el.nodes
+            v_reg, v_do = el.data
+            _stamp_norton(matrix, rhs, row_of, vin_n, vout_n, 10.0, 0.0)
+            v_in = voltage(at, vin_p) - voltage(at, vin_n)
+            cap = max(0.0, v_in - v_do)
+            target = 0.5 * (v_reg + cap - hypot(v_reg - cap, 0.2))
+            _stamp_norton(matrix, rhs, row_of, vout_p, vout_n, 5.0, target)
+            _stamp_norton(matrix, rhs, row_of, vin_p, vin_n, 1e-3, 0.0)
+            continue
         n_out, n_ref, n_in = el.nodes
         v_reg, v_do, is_adj = el.data
         v_ref = voltage(at, n_ref)

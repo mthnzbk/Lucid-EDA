@@ -80,6 +80,8 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         schematic_menu.addAction("Özel sembol çiz…", self.create_symbol)
         schematic_menu.addAction("Hızlı bileşen ekle… [A]", self.open_quick_add)
         schematic_menu.addAction("Referansları otomatik numaralandır…", self.run_annotate)
+        self.dc_op_action = schematic_menu.addAction("DC çalışma noktası etiketleri", self.toggle_dc_op_badges)
+        self.dc_op_action.setCheckable(True)
         view_menu = schematic_menu.addMenu("Görünüm")
         grid_group = QActionGroup(view_menu)
         for style, title in (("dots", "Izgara: Nokta"), ("lines", "Izgara: Çizgi"), ("none", "Izgara: Gizli")):
@@ -469,3 +471,22 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
 
     def offer_recovery(self):
         self.recovery.offer()
+
+    def toggle_dc_op_badges(self, checked):
+        if not checked:
+            for scene in self.sheet_scenes.values():
+                scene.op_badges = []
+                scene.update()
+            return
+        from .schematic.sim_analysis import dc_operating_point
+        try:
+            network = build_network(self.live_pages(), self.project.module_pages, self.sheet_name)
+            _, badges = dc_operating_point(network, self.project.active_variant)
+        except (ArithmeticError, ValueError) as error:
+            self.dc_op_action.setChecked(False)
+            QMessageBox.warning(self, "DC çalışma noktası", str(error))
+            return
+        for path, scene in self.sheet_scenes.items():
+            matched = next((items for p, items in badges.items() if p == (path,) or p == () and path == self.sheet_name), [])
+            scene.op_badges = matched
+            scene.update()

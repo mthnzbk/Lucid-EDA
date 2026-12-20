@@ -3,7 +3,7 @@ from dataclasses import replace
 from itertools import chain
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QPainterPath, QPen, QUndoStack
+from PySide6.QtGui import QBrush, QColor, QFont, QPainterPath, QPen, QUndoStack
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QMessageBox
 
 from .graphics import ACCENT, PAPER, SELECTION, ComponentItem, JunctionItem, NoteItem, PinItem, WireItem
@@ -65,6 +65,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
         self.show_wire_labels = False
         self.show_title_block = False
         self.title_block_info: dict | None = None
+        self.op_badges: list[tuple[float, float, str]] = []
         self.drag_pin_snapshot: dict[str, dict[str, Point]] = {}
         self.create_preview()
         self.selectionChanged.connect(self.refresh_handles)
@@ -463,5 +464,21 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             painter, rect, grid_style=self.grid_style,
             title_block=self.title_block_info if self.show_title_block else None,
         )
+
+    def drawForeground(self, painter, rect):
+        if not self.op_badges:
+            return
+        painter.save()
+        font = QFont("Segoe UI", 7)
+        font.setBold(True)
+        painter.setFont(font)
+        for x, y, text in self.op_badges:
+            box = QRectF(x - 24, y - 22, 48, 15)
+            painter.setPen(QPen(QColor("#0d7398"), 1.0))
+            painter.setBrush(QColor("#f4fbfd"))
+            painter.drawRoundedRect(box, 3, 3)
+            painter.setPen(QColor("#0b4c66"))
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+        painter.restore()
 
 

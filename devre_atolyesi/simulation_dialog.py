@@ -16,8 +16,9 @@ from .schematic.display_simulation import SSD1306_EXAMPLE, TM1637_EXAMPLE, oled_
 from .schematic.graphics import display_art
 from .schematic.library import DISPLAY_ART
 from .schematic.network import readable_path
+from .schematic.sim_analysis import ac_frequency_sweep
 from .schematic.simulation import DISPLAY_TEST_MODULES, parameters, simulate
-from .sim_plot import TracePlot
+from .sim_plot import BodePlot, TracePlot
 
 
 LCD_TEST = "00 01 0C 80\n40 44 65 76 72 65 20 41 74 6F 6C 79 65 73 69\n00 C0\n40 4D 65 72 68 61 62 61 21"
@@ -159,6 +160,29 @@ class SimulationDialog(QDialog):
         controls.addWidget(send)
         screen_layout.addWidget(self.test_controls)
         self.tabs.addTab(self.screens, "Ekranlar")
+        self.ac_traces = {}
+        self.ac_freqs = ()
+        ac_tab = QWidget()
+        ac_layout = QVBoxLayout(ac_tab)
+        ac_row = QHBoxLayout()
+        self.ac_start = QDoubleSpinBox()
+        self.ac_start.setRange(0.1, 1e7)
+        self.ac_start.setValue(10.0)
+        self.ac_start.setSuffix(" Hz")
+        self.ac_stop = QDoubleSpinBox()
+        self.ac_stop.setRange(1.0, 1e8)
+        self.ac_stop.setValue(100_000.0)
+        self.ac_stop.setSuffix(" Hz")
+        self.ac_node = QComboBox()
+        self.ac_node.currentTextChanged.connect(self.choose_ac_trace)
+        ac_run = QPushButton("AC Çalıştır")
+        ac_run.clicked.connect(self.run_ac)
+        for w in (QLabel("Başlangıç:"), self.ac_start, QLabel("Bitiş:"), self.ac_stop, ac_run, self.ac_node):
+            ac_row.addWidget(w)
+        ac_layout.addLayout(ac_row)
+        self.bode_plot = BodePlot()
+        ac_layout.addWidget(self.bode_plot, 1)
+        self.tabs.addTab(ac_tab, "AC / Bode")
         simulation_help = QLabel(
             "Diyot ve transistör akımları yaklaşık hesaplanır. 74HC00, 74HC14 ve 74HC595 girişleri ile "
             "sayısal ekranlar besleme gerilimine göre örneklenir. Darbe kaynağı BIT, I2C ve TM1637 desenleri üretir."
@@ -359,3 +383,22 @@ class SimulationDialog(QDialog):
             for idx, time in enumerate(self.times):
                 writer.writerow([f"{time * 1000:.6g}", *[f"{t.samples[idx]:.8g}" for t in self.traces]])
         return True
+
+    def run_ac(self):
+        try:
+            self.ac_freqs, self.ac_traces = ac_frequency_sweep(
+                self.selected_network(), self.ac_start.value(), self.ac_stop.value(), 28, self.variant,
+            )
+        except (ArithmeticError, ValueError) as error:
+            self.ac_freqs, self.ac_traces = (), {}
+            self.ac_node.clear()
+            self.bode_plot.set_bode((), (), ())
+            self.reading.setText(str(error))
+            return
+        self.ac_node.clear()
+        self.ac_node.addItems(list(self.ac_traces))
+
+    def choose_ac_trace(self, name):
+        if name in self.ac_traces:
+            mags, phases = self.ac_traces[name]
+            self.bode_plot.set_bode(self.ac_freqs, mags, phases)
