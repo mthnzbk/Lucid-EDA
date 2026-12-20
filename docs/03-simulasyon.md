@@ -8,13 +8,23 @@
 - **Sinüs kaynağı (`sine_source`):** `ofset V / tepe V / frekans Hz` (ör. `0 V / 5 V / 50 Hz`).
 - **Anahtar / Buton:** `ON` veya `OFF`, isteğe bağlı zamanlama `OFF / 2 / 4` (2. ms'de kapat, 4 ms sonra aç).
 - **MOSFET / Röle:** MOSFET için `2 V / 0.1 Ω` (eşik gerilimi / iletim direnci); röle için `5 V / 70 Ω` (çekme gerilimi / bobin direnci).
+- **Potansiyometre / Trimpot:** Değer alanına toplam direnç ve isteğe bağlı yüzde sürgü konumu yazın (ör. `10 kΩ 30%`; yüzde verilmezse `%50` kullanılır).
+- **Op-amp (`opamp`, `opamp_a`, `opamp_b`):** Besleme rayları (`V+`, `V-`) arasında yumuşak doyumlu diferansiyel yükselteç olarak çözülür; geri besleme dirençleriyle eviren/evirmeyen yükselteç ve tampon kurulabilir.
+- **Doğrusal Regülatörler:** `LM7805` (5 V), `LM7809` (9 V), `LM7812` (12 V), `AMS1117-3.3` (3,3 V), `AMS1117-5.0` (5 V) ve ayarlı `LM317` (1,25 V referans) giriş gerilimi düşümü (dropout) dikkate alınarak simüle edilir.
+- **NE555 Zamanlayıcı:** `VCC`, `GND`, `TRIG`, `THRES`, `OUT`, `DISCH` (ve isteğe bağlı `CTRL`, `RESET`) pinleriyle astable ve monostable osilatör devrelerini çalıştırır.
 
-## 2. Ekran ve Dijital Desen Testleri
+## 2. Çoklu İzli Osiloskop, İmleç Ölçümü ve CSV Dışa Aktarma
+
+- **Çoklu İz Seçimi:** Grafik sekmesinin altındaki işaret kutularından aynı anda birden fazla gerilim veya akım izini üst üste çizebilirsiniz.
+- **İmleç A / B Ölçümü:** Grafik üzerinde **sol tık** ile **İmleç A**, **sağ tık** (veya **Shift + sol tık**) ile **İmleç B** yerleştirip sürükleyin. Grafik altında `t1`, `t2`, `Δt`, frekans (`f`) ve `ΔV` değerleri canlı gösterilir.
+- **CSV Dışa Aktarma:** **CSV dışa aktar…** düğmesiyle tüm zaman adımlarını ve izleri `.csv` dosyasına kaydedebilirsiniz.
+
+## 3. Ekran ve Dijital Desen Testleri
 
 - **Ekranlar** sekmesi ham 7-segment, LED dot matris, HD44780 LCD (paralel/PCF8574 I²C), OLED SSD1306, TM1637 ve Nokia 5110 modellerinin çıkışını zaman sürgüsüyle gösterir.
 - Dijital darbe desenleri için `BIT / adım ms / yüksek V / 0101` veya `I2C CLK`, `I2C DATA`, `TM1637 CLK`, `TM1637 DATA` biçimlerini kullanın.
 
-## 3. Arduino Uno Yazılım ve AVR HEX Simülasyonu
+## 4. Arduino Uno Yazılım ve AVR HEX Simülasyonu
 
 - **Yazılım Notu (`FW`):** Şema notunun ilk satırına `FW A1` yazarak `pinMode`, `digitalRead`, `digitalWrite`, `analogWrite` komutlarını doğrudan çalıştırabilirsiniz.
 - **AVR HEX (`FWHEX`):** **Uno HEX yükle** ile derlenmiş ATmega328P `.hex` dosyasını bağlayıp 16 MHz zamanlamayla donanımsal GPIO ve Timer0 PWM çıkışlarını izleyebilirsiniz.

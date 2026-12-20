@@ -191,7 +191,7 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                     gate = control_nodes(element)
                     stamp(matrix, rhs, gate, gate, 1e-9, 0.)
                 continue
-            if element in nonlinear:
+            if element in nonlinear or element.kind in EXTRA_KINDS:
                 continue
             a, b = element.nodes
             kind, data = element.kind, element.data

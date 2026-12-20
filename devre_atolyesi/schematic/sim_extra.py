@@ -12,12 +12,12 @@ OPAMP_PINS = {
     "opamp_b": ("6", "5", "7", "8", "4"),
 }
 REGULATORS = {
-    "lm7805": (5.0, 2.0, ("IN", "GND", "OUT")),
-    "lm7809": (9.0, 2.0, ("IN", "GND", "OUT")),
-    "lm7812": (12.0, 2.0, ("IN", "GND", "OUT")),
-    "ams1117_33": (3.3, 1.1, ("IN", "GND", "OUT")),
-    "ams1117_50": (5.0, 1.1, ("IN", "GND", "OUT")),
-    "lm317": (1.25, 1.5, ("IN", "ADJ", "OUT")),
+    "lm7805": (5.0, 2.0, ("1", "2", "3")),
+    "lm7809": (9.0, 2.0, ("1", "2", "3")),
+    "lm7812": (12.0, 2.0, ("1", "2", "3")),
+    "ams1117_33": (3.3, 1.1, ("3", "1", "2")),
+    "ams1117_50": (5.0, 1.1, ("3", "1", "2")),
+    "lm317": (1.25, 1.5, ("3", "1", "2")),
 }
 EXTRA_KINDS = POT_KINDS | set(OPAMP_PINS) | set(REGULATORS) | {"ne555"}
 
@@ -84,8 +84,8 @@ def build_extra_elements(part, path, name, wired, indices, elements, opamps, reg
             return indices[(path, ep)]
 
         spec = Ne555Spec(
-            name, idx("GND"), idx("VCC"), idx("TRIG"), idx("THRES"),
-            idx("OUT"), idx("DISCH"), idx("CTRL", False), idx("RESET", False),
+            name, idx("1"), idx("8"), idx("2"), idx("6"),
+            idx("3"), idx("7"), idx("5", False), idx("4", False),
         )
         el = Element(name, "ne555", (spec.out, spec.gnd, spec.vcc, spec.trig, spec.thres, spec.disch), ())
         elements.append(el)
@@ -148,6 +148,7 @@ def stamp_extra_nonlinear(opamps, regs, matrix, rhs, row_of, at, voltage):
         if not is_adj:
             target = max(v_ref, target)
             _stamp_norton(matrix, rhs, row_of, n_out, n_ref, 2.0, target - v_ref)
+            _stamp_norton(matrix, rhs, row_of, n_in, n_ref, 1e-3, 0.0)
         else:
             if n_ref in row_of:
                 r_adj = row_of[n_ref]
@@ -161,7 +162,6 @@ def stamp_extra_nonlinear(opamps, regs, matrix, rhs, row_of, at, voltage):
                     rhs[r_out] += 2.0 * v_reg
             else:
                 _stamp_norton(matrix, rhs, row_of, n_out, -1, 2.0, max(0.0, cap))
-        _stamp_norton(matrix, rhs, row_of, n_in, n_ref, 1e-3, 0.0)
 
 
 def next_ne555_states(timers, states, values, voltage):

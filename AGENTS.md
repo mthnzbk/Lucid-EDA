@@ -13,11 +13,11 @@ PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülas
 - `docs/` — Tutorial mantığıyla hazırlanmış kullanım belgeleri (`README.md`, `01-baslangic.md`..`06-mikrodenetleyici-ve-kilif-kutuphanesi.md`).
 - `devre_atolyesi/window.py` — `MainWindow` (+ `window_pcb.py`, `window_project.py`, `properties_panel.py`, `workspace_tools.py`, `inspector_tools.py`, `symbol_tools.py`, `advanced_tools.py`, `hierarchy_tools.py`).
 - `devre_atolyesi/project.py`, `outputs.py`, `reports.py`, `recovery.py` — `.devre` SQLite/plist formatı, ERC, BOM/PDF/PNG/CSV, kurtarma.
-- `devre_atolyesi/simulation_dialog.py`, `symbol_editor.py`, `component_fields.py` — Simülasyon arayüzü, sembol editörü, bileşen alanları.
-- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `catalog_mcu_avr_pic.py`, `catalog_esp32.py`, `packages.py`), çizim/editör (`symbol_art.py`, `graphics.py`, `scene_routing.py`, `wire_assist.py`, `annotate.py`, `quick_add.py`, `view.py`, `editor.py`), simülasyon (`sim_models.py`, `simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
+- `devre_atolyesi/simulation_dialog.py`, `sim_plot.py`, `symbol_editor.py`, `component_fields.py` — Simülasyon arayüzü, çoklu izli osiloskop, sembol editörü, bileşen alanları.
+- `devre_atolyesi/schematic/` — Şema modeli (`model.py`, `document.py`, `network.py`, `operations.py`), kütüphane (`library.py`, `catalog.py`, `catalog_mcu_avr_pic.py`, `catalog_esp32.py`, `packages.py`), çizim/editör (`symbol_art.py`, `graphics.py`, `scene_routing.py`, `wire_assist.py`, `annotate.py`, `quick_add.py`, `view.py`, `editor.py`), simülasyon (`sim_models.py`, `sim_extra.py`, `simulation.py`, `logic_simulation.py`, `digital_display.py`, `display_simulation.py`, `firmware.py`, `avr_hex.py`).
 - `devre_atolyesi/pcb/` — Model/DRC (`schema.py`, `geometry.py`, `drc.py`, `model.py` facade), editör (`editor_helpers.py`, `view_render.py`, `view_interaction.py`, `view.py`, `editor.py`), otomatik yönlendirme (`autorouter.py`), kılıflar (`footprints.py`, `smd_footprints.py`, `footprint_library.py`, `footprint_editor.py`, `assignment_dialog.py`), üretim/CAM (`fabrication.py`, `cam_reader.py`, `cam_viewer.py`), ayarlar (`settings_dialog.py`, `length_tuning.py`, `connectivity.py`).
-- `devre_atolyesi/preview3d/` — `QPainter` 3B projeksiyon (`geometry.py`, `canvas.py`, `view.py`) ve OBJ/STL/glTF/GLB/STEP yükleyici (`gltf.py`, `mesh.py`).
-- `tests/` — `test_regressions.py`, `test_pcb_and_ui.py`, `test_schematic_enhancements.py`, `test_mcu_library.py`.
+- `devre_atolyesi/preview3d/` — `QPainter` 3B projeksiyon (`geometry.py`, `parts3d.py`, `canvas.py`, `view.py`) ve OBJ/STL/glTF/GLB/STEP yükleyici (`gltf.py`, `mesh.py`).
+- `tests/` — `test_regressions.py`, `test_pcb_and_ui.py`, `test_schematic_enhancements.py`, `test_mcu_library.py`, `test_pcb_sim_3d_enhancements.py`.
 
 ## Zorunlu Kurallar
 1. **500 satır sınırı:** Her `.py` dosyası en fazla **500 satır** olmalıdır.
