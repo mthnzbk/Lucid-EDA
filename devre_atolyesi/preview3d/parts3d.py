@@ -6,6 +6,7 @@ from ..pcb import model as pcb_model
 from .geometry import (
     Face, at_part, capsule, chip_leads, chip_outline, extruded_faces, rectangle, rounded_rectangle,
 )
+from .parts3d_tht import tht_part_faces
 
 
 def component_color(part):
@@ -18,7 +19,7 @@ def component_color(part):
         return QColor("#be4f40")
     if footprint.startswith(("pin başlığı", "vidalı klemens", "connector", "header", "pinheader", "terminal", "j_")):
         return QColor("#47505a")
-    if footprint.startswith(("soic", "tqfp", "qfn", "vqfn", "lga", "sot-", "sod-", "sma ", "smb ", "to-220", "to-92")):
+    if footprint.startswith(("soic", "tssop", "tqfp", "qfn", "vqfn", "lga", "sot-", "sod-", "sma ", "smb ", "smc ", "dpak", "d2pak", "to-220", "to-247", "to-126", "to-92")):
         return QColor("#2e323a")
     if footprint.startswith("usb"):
         return QColor("#b4bcc4")
@@ -26,9 +27,11 @@ def component_color(part):
         return QColor("#e6e8ec")
     if footprint.startswith("smd direnç"):
         return QColor("#282c34")
+    if footprint.startswith("smd güç bobini"):
+        return QColor("#363a42")
     if footprint.startswith("smd tantal"):
         return QColor("#d49b38")
-    if footprint.startswith("smd elektrolitik"):
+    if footprint.startswith(("smd elektrolitik", "smd kristal")):
         return QColor("#c6ccd2")
     if footprint.startswith("smd "):
         return QColor("#c69a6b")
@@ -78,7 +81,7 @@ def part_faces(view, part):
     if name.startswith("esp32") and ("wroom" in name or "mini" in name):
         yield from _esp32_module(view, part, width, height, high, name)
         return
-    if name.startswith(("soic", "tqfp")):
+    if name.startswith(("soic", "tssop", "tqfp")):
         yield from _smd_leads(view, part, width, height)
         yield from extruded_faces(view, rectangle(x, y, width, height, angle), 0.12, high, color, color, color.darker(130))
         yield from _pin1_dot(view, part, -width / 2 + 0.7, -height / 2 + 0.7, high)
@@ -106,6 +109,11 @@ def part_faces(view, part):
             cx, cy = at_part(part, side * width * 0.41, 0)
             yield from extruded_faces(view, rectangle(cx, cy, width * 0.18, height, angle), 0, high * 0.56, cap, cap, cap.darker(125))
         return
+    if name.startswith("smd güç bobini"):
+        yield from _smd_leads(view, part, width, height)
+        yield from extruded_faces(view, rounded_rectangle(x, y, width, height, 0.5, angle), 0.05, high, color, color, color.darker(130))
+        yield from extruded_faces(view, capsule(x, y, width * 0.68, height * 0.68), high, high + 0.08, color.lighter(118), color.lighter(118), color)
+        return
     if name.startswith("smd "):
         cap = QColor("#cfd4da")
         yield from extruded_faces(view, rectangle(x, y, width * 0.62, height, angle), 0, high, color, color, color.darker(125))
@@ -117,23 +125,13 @@ def part_faces(view, part):
             bar = QColor("#6e4c18")
             yield from extruded_faces(view, rectangle(bx, by, width * 0.16, height * 0.9, angle), high - 0.02, high + 0.04, bar, bar, bar)
         return
-    if name.startswith(("sot-23", "sot-223", "sod-", "sma ", "smb ")):
+    if name.startswith(("sot-", "sod-", "sma ", "smb ", "smc ", "dpak", "d2pak")):
         yield from _smd_leads(view, part, width, height)
         yield from extruded_faces(view, rectangle(x, y, width, height, angle), 0.08, high, color, color, color.darker(130))
-        if name.startswith(("sod-", "sma ", "smb ")):
+        if name.startswith(("sod-", "sma ", "smb ", "smc ")):
             bx, by = at_part(part, width * 0.28, 0)
             band = QColor("#cfd4da")
             yield from extruded_faces(view, rectangle(bx, by, width * 0.16, height * 0.96, angle), high - 0.02, high + 0.03, band, band, band)
-        return
-    if name.startswith("to-220"):
-        tab = QColor("#bcc4cc")
-        tx, ty = at_part(part, 0, -height * 0.32)
-        yield from extruded_faces(view, rectangle(tx, ty, width, 1.2, angle), 0.5, high, tab, tab, tab.darker(125))
-        bx, by = at_part(part, 0, height * 0.12)
-        yield from extruded_faces(view, rectangle(bx, by, width, height * 0.65, angle), 0.5, high * 0.68, color, color, color.darker(130))
-        return
-    if name.startswith("to-92"):
-        yield from extruded_faces(view, capsule(x, y, width, height, angle), 1.0, high, color, color, color.darker(130))
         return
     if name.startswith("usb "):
         yield from extruded_faces(view, rounded_rectangle(x, y, width, height, 0.4, angle), 0, high, color, color, color.darker(128))
@@ -161,16 +159,15 @@ def part_faces(view, part):
                 yield Face((a, lower[next_index], upper[next_index], b), color.lighter(107 + index % 7), edged=False)
         yield Face(upper, color.lighter(125), True, edged=False)
         return
-    if name.startswith(("direnç", "resistor", "r_", "axial")):
-        outline = capsule(x, y, width, height, angle)
-    elif name.startswith(("pdip", "dip")):
+    tht_faces = list(tht_part_faces(view, part, name, color))
+    if tht_faces:
+        yield from tht_faces
+        return
+    if name.startswith(("pdip", "dip")):
         yield from chip_leads(view, part, high)
         yield from extruded_faces(view, chip_outline(part), .24, high, color, color, color.darker(132))
         return
-    elif name.startswith(("pin başlığı", "vidalı klemens")):
-        outline = rounded_rectangle(x, y, width, height, min(width, height) * .08, angle)
-    else:
-        outline = rectangle(x, y, width, height, angle)
+    outline = rectangle(x, y, width, height, angle)
     yield from extruded_faces(view, outline, 0, high, color, color, color.darker(132))
     if name.startswith("pin başlığı"):
         pin_color = QColor("#bc9860")

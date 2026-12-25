@@ -185,7 +185,7 @@ class PcbRenderMixin:
             painter.drawPolygon(poly)
         else:
             painter.drawRect(QRectF(-w / 2, -h / 2, w, h))
-        if name.startswith(("sod-", "sma ", "smb ", "smd led", "smd elektrolitik", "smd tantal")):
+        if name.startswith(("sod-", "sma ", "smb ", "smc ", "diyot", "do-", "smd led", "smd elektrolitik", "smd tantal", "radyal")):
             bar_x = w / 2 - 0.18 if not name.startswith("smd tantal") else -w / 2 + 0.18
             painter.setPen(QPen(SELECTED if selected else SILK, 0.28))
             painter.drawLine(QPointF(bar_x, -h / 2 + 0.1), QPointF(bar_x, h / 2 - 0.1))
