@@ -16,9 +16,13 @@ from devre_atolyesi.pcb.pad_dialog import PadEditDialog, update_part_pad
 from devre_atolyesi.pcb.silk_import import import_silk_graphic
 from devre_atolyesi.preview3d.canvas import SOLDER_MASKS
 from devre_atolyesi.preview3d.view import BoardPreview
-from devre_atolyesi.project import PRIMARY_SHEET
+from devre_atolyesi.project import PRIMARY_SHEET, Project
 from devre_atolyesi.schematic.live_sim import LiveSimController
 from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire
+from devre_atolyesi.schematic.network import build_network
+from devre_atolyesi.schematic.sim_analysis import dc_operating_point
+from devre_atolyesi.schematic.sim_models import parse_power_rail_voltage
+from devre_atolyesi.schematic.simulation import simulate
 from devre_atolyesi.window import MainWindow
 
 
@@ -146,6 +150,65 @@ class PcbProFeaturesTests(unittest.TestCase):
             files = fabrication_files(loaded)
             self.assertIn("ust-baski.gto", files)
             self.assertGreater(len(files["ust-baski.gto"]), 50)
+
+
+class PowerRailSimulationTests(unittest.TestCase):
+    def test_parse_power_rail_voltage_formats(self):
+        self.assertAlmostEqual(parse_power_rail_voltage("5V"), 5.0)
+        self.assertAlmostEqual(parse_power_rail_voltage("5 V"), 5.0)
+        self.assertAlmostEqual(parse_power_rail_voltage("+3.3V"), 3.3)
+        self.assertAlmostEqual(parse_power_rail_voltage("3,3 V"), 3.3)
+        self.assertAlmostEqual(parse_power_rail_voltage("3V3"), 3.3)
+        self.assertAlmostEqual(parse_power_rail_voltage("-12V"), -12.0)
+        self.assertAlmostEqual(parse_power_rail_voltage("500mV"), 0.5)
+        self.assertAlmostEqual(parse_power_rail_voltage("VCC=5V"), 5.0)
+        self.assertAlmostEqual(parse_power_rail_voltage("VDD 3.3V"), 3.3)
+        for pure in ("", "VCC", "VDD", "AVCC", "VBUS", "V+", "V1"):
+            self.assertIsNone(parse_power_rail_voltage(pure), f"Expected None for {pure!r}")
+
+    def test_vcc_rail_drives_simulation_without_battery_and_handles_conflicts(self):
+        sheet = Schematic()
+        vcc1 = sheet.place("vcc", (0, -80))
+        vcc1.value = "5V"
+        vcc2 = sheet.place("vcc", (80, -80))
+        vcc2.value = "5V"
+        r1 = sheet.place("resistor", (0, 0))
+        r1.value = "1 kΩ"
+        r2 = sheet.place("resistor", (0, 96))
+        r2.value = "1 kΩ"
+        gnd = sheet.place("ground", (0, 176))
+        sheet.connect_route(Endpoint(vcc1.ref, "1"), Endpoint(r1.ref, "1"), ())
+        sheet.connect_route(Endpoint(vcc2.ref, "1"), Endpoint(r1.ref, "1"), ())
+        sheet.connect_route(Endpoint(r1.ref, "2"), Endpoint(r2.ref, "1"), ())
+        sheet.connect_route(Endpoint(r2.ref, "2"), Endpoint(gnd.ref, "1"), ())
+
+        network = build_network(Project(sheet).pages(), {})
+        voltages, _ = dc_operating_point(network)
+        self.assertAlmostEqual(voltages["5V"], 5.0, places=2)
+        mid = next(v for k, v in voltages.items() if k.endswith(f"{r1.ref}.2") or k.endswith(f"{r2.ref}.1"))
+        self.assertAlmostEqual(mid, 2.5, places=2)
+
+        # Explicit battery on the same 5V rail must not conflict
+        bat = sheet.place("battery", (-120, 0))
+        bat.value = "5 V"
+        sheet.connect_route(Endpoint(bat.ref, "1"), Endpoint(r1.ref, "1"), ())
+        sheet.connect_route(Endpoint(bat.ref, "2"), Endpoint(gnd.ref, "1"), ())
+        _, traces, _ = simulate(build_network(Project(sheet).pages(), {}), 0.005, 5)
+        self.assertTrue(any(t.unit == "V" and abs(t.samples[-1] - 2.5) < 0.05 for t in traces))
+
+        # Conflicting vcc voltages on the same net must raise ValueError
+        bad = Schematic()
+        a = bad.place("vcc", (0, 0))
+        a.value = "5V"
+        b = bad.place("vcc", (80, 0))
+        b.value = "3.3V"
+        g = bad.place("ground", (80, 96))
+        r = bad.place("resistor", (40, 48))
+        bad.connect_route(Endpoint(a.ref, "1"), Endpoint(r.ref, "1"), ())
+        bad.connect_route(Endpoint(b.ref, "1"), Endpoint(r.ref, "1"), ())
+        bad.connect_route(Endpoint(r.ref, "2"), Endpoint(g.ref, "1"), ())
+        with self.assertRaises(ValueError):
+            simulate(build_network(Project(bad).pages(), {}), 0.005, 5)
 
 
 if __name__ == "__main__":

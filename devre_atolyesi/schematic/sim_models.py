@@ -233,3 +233,49 @@ def solve(matrix, vector):
     return result
 
 
+_RAIL_VDEC = re.compile(r"(?:^|[\s=:])([+-]?\d+)[Vv](\d+)(?:$|[\s_])")
+_RAIL_NUM = re.compile(r"(?:^|[\s=:])([+-]?\d+(?:[.,]\d+)?)\s*(m|k)?[Vv](?:$|[\s_])")
+
+
+def parse_power_rail_voltage(value: str) -> float | None:
+    text = value.strip()
+    if not text:
+        return None
+    if match := _RAIL_VDEC.search(text):
+        whole, frac = match[1], match[2]
+        sign = -1.0 if whole.startswith("-") else 1.0
+        parsed = sign * float(f"{abs(int(whole))}.{frac}")
+        return parsed if isfinite(parsed) else None
+    if match := _RAIL_NUM.search(text):
+        scale = {"m": 1e-3, "k": 1e3}.get(match[2] or "", 1.0)
+        parsed = float(match[1].replace(",", ".")) * scale
+        return parsed if isfinite(parsed) else None
+    return None
+
+
+def collect_power_rails(network, indices, grounds, driven_nodes, variant="") -> list[tuple[int, float, str]]:
+    rails: dict[int, tuple[float, str]] = {}
+    for path, sheet in network.pages.items():
+        wired_refs = {ep.ref for wire in sheet.wires for ep in wire.endpoints}
+        for part in sheet.components.values():
+            if part.kind != "vcc" or part.options.source or variant in part.options.exclusions or part.ref not in wired_refs:
+                continue
+            voltage = parse_power_rail_voltage(part.value)
+            if voltage is None:
+                continue
+            node = indices[(path, Endpoint(part.ref, "1"))]
+            if node in grounds:
+                if abs(voltage) > 1e-9:
+                    raise ValueError(f"Besleme hattı ({part.value}) doğrudan GND'ye kısa devre bağlı.")
+                continue
+            if node in driven_nodes:
+                continue
+            if node in rails:
+                prev_v, _ = rails[node]
+                if abs(prev_v - voltage) > 1e-6:
+                    raise ValueError(f"Aynı besleme ağında çakışan gerilim değerleri: {prev_v:g} V ve {voltage:g} V.")
+                continue
+            rails[node] = (voltage, part.value.strip() or f"{voltage:g} V")
+    return [(node, v, label) for node, (v, label) in sorted(rails.items())]
+
+

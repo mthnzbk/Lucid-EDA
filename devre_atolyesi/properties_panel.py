@@ -114,6 +114,8 @@ class PropertiesPanel(QFrame):
             self.selection.setText(f"{c.ref} · {comp_item.symbol.name}")
             self.ref_field.setText(c.ref)
             self.ref_field.setReadOnly(bool(c.options.package))
+            self.value_label.setText("Değer / Voltaj (ör. 5V, 3.3V)" if c.kind == "vcc" else "Değer")
+            self.value.setPlaceholderText("ör. 5V, 3.3V, 12V, -5V" if c.kind == "vcc" else "")
             self.value.setText(c.value)
             self.value.setReadOnly(c.kind == "ground" or bool(c.options.source))
             self.tolerance_field.setText(c.tolerance)

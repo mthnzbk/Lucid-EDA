@@ -12,6 +12,7 @@
 
 ## 1. Analog Bileşen Değer Biçimleri
 
+- **Besleme hattı (`vcc`) ile doğrudan voltaj verme:** Pil (`battery`) bağlamadan da simülasyon çalıştırabilirsiniz. Şemaya bir **Besleme hattı (`vcc`)** ve **GND** koyup değer alanına `5V`, `3.3V`, `3V3`, `+12V`, `-12V`, `500mV` veya `VCC=5V` yazdığınızda simülatör bu hattı otomatik olarak GND referanslı ideal DC gerilim kaynağı kabul eder. Aynı hatta zaten bir pil, darbe/sinüs kaynağı veya regülatör çıkışı bağlıysa çakışma yaratmaz.
 - **Darbe kaynağı (`pulse_source`):** `düşük V / yüksek V / gecikme ms [/ süre ms]` (ör. `0 V / 5 V / 1 ms / 2 ms`).
 - **Sinüs kaynağı (`sine_source`):** `ofset V / tepe V / frekans Hz` (ör. `0 V / 5 V / 50 Hz`).
 - **Anahtar / Buton:** `ON` veya `OFF`, isteğe bağlı zamanlama `OFF / 2 / 4` (2. ms'de kapat, 4 ms sonra aç).

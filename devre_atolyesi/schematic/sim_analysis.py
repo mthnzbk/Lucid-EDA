@@ -5,7 +5,7 @@ from ..reports import named_net
 from .model import SCHEMATIC_MARKERS, Endpoint
 from .network import readable_path
 from .sim_extra import OPAMP_PINS, POT_KINDS, pot_ratio
-from .sim_models import CAPACITORS, VOLTAGE_SOURCES, number, parameters
+from .sim_models import CAPACITORS, VOLTAGE_SOURCES, collect_power_rails, number, parameters
 from .simulation import simulate
 
 
@@ -91,6 +91,16 @@ def ac_frequency_sweep(network, f_start=10.0, f_stop=100_000.0, points=24, varia
             elif part.kind in OPAMP_PINS:
                 in_m, in_p, out, _, _ = (Endpoint(part.ref, k) for k in OPAMP_PINS[part.kind])
                 opamps.append((indices[(path, out)], indices[(path, in_p)], indices[(path, in_m)]))
+
+    driven_nodes = {op[0] for op in opamps}
+    for _, n1, n2 in sources:
+        if n2 in grounds:
+            driven_nodes.add(n1)
+        elif n1 in grounds:
+            driven_nodes.add(n2)
+    gnd_node = min(grounds)
+    for node, _, _ in collect_power_rails(network, indices, grounds, driven_nodes, variant):
+        sources.append(("battery", node, gnd_node))
 
     if not sources:
         raise ValueError("AC analizi için devreye en az bir gerilim kaynağı ekleyin.")

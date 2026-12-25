@@ -16,9 +16,9 @@ from .sim_extra import (
 )
 from .sim_models import (
     BIPOLAR, BRANCH_VARIABLES, CAPACITORS, CONTROLLED, DIODES, DISPLAY_TEST_MODULES, ENG, INLINE,
-    MOSFETS, SCALES, SUPPORTED, SWITCHES, VOLTAGE_SOURCES, Element, Trace, conductance_curve,
-    controlled_current, junction, junction_branches, knee, number, parameters, relay_parameters,
-    solve, switch_conductance,
+    MOSFETS, SCALES, SUPPORTED, SWITCHES, VOLTAGE_SOURCES, Element, Trace, collect_power_rails,
+    conductance_curve, controlled_current, junction, junction_branches, knee, number, parameters,
+    relay_parameters, solve, switch_conductance,
 )
 
 def transient(network: Network, duration: float, steps: int, variant="") -> tuple[tuple[float, ...], list[Trace]]:
@@ -151,6 +151,16 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                 keys = ("1", "2")
             nodes = tuple(indices[(path, Endpoint(part.ref, key))] for key in keys)
             elements.append(Element(name, part.kind, nodes, parameters(part)))
+    driven_nodes = {el.nodes[0] for el in (*regs, *opamps)}
+    for el in elements:
+        if el.kind in VOLTAGE_SOURCES:
+            if el.nodes[1] in grounds:
+                driven_nodes.add(el.nodes[0])
+            elif el.nodes[0] in grounds:
+                driven_nodes.add(el.nodes[1])
+    gnd_node = min(grounds)
+    for node, rail_v, label in collect_power_rails(network, indices, grounds, driven_nodes, variant):
+        elements.append(Element(f"Besleme · {label}", "battery", (node, gnd_node), (rail_v,)))
     if not elements:
         raise ValueError("Simüle edilecek bağlı bileşen bulunamadı.")
 
