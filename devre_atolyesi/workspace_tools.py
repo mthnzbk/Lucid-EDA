@@ -26,7 +26,7 @@ from .schematic.packages import HC00_UNIT_KINDS
 from .symbol_editor import SymbolEditor
 
 CLIPBOARD_TYPE = "application/x-devreatolyesi-schematic"
-PROJECT_FILTER = "Devre Atölyesi Projesi (*.devre)"
+PROJECT_FILTER = "Lucid EDA Projesi (*.devre)"
 ISSUE_KEY_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 
 

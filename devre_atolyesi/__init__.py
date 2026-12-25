@@ -1,1 +1,1 @@
-"""Devre Atölyesi masaüstü uygulaması."""
+"""Lucid EDA masaüstü uygulaması."""

@@ -1,5 +1,5 @@
 [project]
-name = "devre-atolyesi"
+name = "Lucid-EDA"
 version = "0.1.0"
 description = "PySide6 masaüstü şema, simülasyon, 2 katmanlı PCB ve 3B görünüm uygulaması"
 readme = "README.md"

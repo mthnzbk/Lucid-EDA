@@ -1,3 +1,4 @@
+from .extra_footprints import EXTRA_DEFAULTS, EXTRA_FOOTPRINTS
 from .model import Footprint, PadSpec
 from .smd_footprints import SMD_FOOTPRINTS
 from ..schematic.catalog import MCU_FOOTPRINT_DEFAULTS
@@ -57,6 +58,7 @@ FOOTPRINTS = {
     **{f"terminal_{count}": screw_terminal(count) for count in (2, 3, 4, 6)},
     **{f"dip{count}": dip(count, 15.24 if count == 40 else 7.62) for count in (4, 8, 14, 16, 18, 20, 28, 40)},
     **SMD_FOOTPRINTS,
+    **EXTRA_FOOTPRINTS,
 }
 
 DEFAULTS = {
@@ -67,9 +69,10 @@ DEFAULTS = {
     "lm7805": "to220_3", "lm7809": "to220_3", "lm7812": "to220_3", "lm317": "to220_3",
     "ams1117_33": "sot223", "ams1117_50": "sot223", "ds18b20": "to92_3",
     "ws2812b": "ws2812b_5050", "usb_c": "usb_c_11", "usb_micro": "usb_micro_6",
-    "switch_spdt": "hdr_1x3", "ina219": "hdr_1x6", "bme280": "hdr_1x6", "acs712": "hdr_1x5",
+    "switch_spdt": "switch_spdt_254", "ina219": "hdr_1x6", "bme280": "hdr_1x6", "acs712": "hdr_1x5",
     **{kind: "dip14" for kind in HC00_UNIT_KINDS},
     **MCU_FOOTPRINT_DEFAULTS,
+    **EXTRA_DEFAULTS,
 }
 
 

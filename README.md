@@ -1,8 +1,8 @@
-# LucidEDA
+# Lucid EDA
 
-LucidEDA — Simple, fast, and easy-to-use electronic design software for schematic capture, circuit simulation, and PCB layout.
+Lucid EDA — Simple, fast, and easy-to-use electronic design software for schematic capture, circuit simulation, and PCB layout.
 
-LucidEDA — Şema çizimi, devre simülasyonu ve PCB yerleşimi için sade, hızlı ve kullanımı kolay elektronik tasarım yazılımı.
+Lucid EDA — Şema çizimi, devre simülasyonu ve PCB yerleşimi için sade, hızlı ve kullanımı kolay elektronik tasarım yazılımı.
 
 ## Başlatma
 

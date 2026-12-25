@@ -257,7 +257,7 @@ class AdvancedTools(HierarchyTools):
 
     def compare_project(self):
         self.apply_value()
-        name, _ = QFileDialog.getOpenFileName(self, "Karşılaştırılacak proje", "", "Devre Atölyesi Projesi (*.devre)")
+        name, _ = QFileDialog.getOpenFileName(self, "Karşılaştırılacak proje", "", "Lucid EDA Projesi (*.devre)")
         if not name:
             return
         try:

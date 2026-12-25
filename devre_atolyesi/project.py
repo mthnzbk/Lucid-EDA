@@ -352,7 +352,7 @@ def load(path: Path) -> Project:
             db.execute("PRAGMA trusted_schema = OFF")
             db.execute("BEGIN")
             if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
-                raise ValueError("Bu dosya bir Devre Atölyesi projesi değil.")
+                raise ValueError("Bu dosya bir Lucid EDA projesi değil.")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (1, 2, 3, FORMAT_VERSION):
                 raise ValueError("Bu proje dosyasının sürümü desteklenmiyor.")

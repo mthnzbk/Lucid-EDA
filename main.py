@@ -17,7 +17,7 @@ def _resolve_app_icon() -> Path:
 
 def main() -> int:
     app = QApplication([sys.argv[0]])
-    app.setApplicationName("Devre Atölyesi")
+    app.setApplicationName("Lucid EDA")
     icon = QIcon(str(_resolve_app_icon()))
     app.setWindowIcon(icon)
     window = MainWindow()

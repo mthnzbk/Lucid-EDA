@@ -249,7 +249,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         help_act.setShortcut(QKeySequence.StandardKey.HelpContents)
         help_menu.addAction("Klavye Kısayolları", lambda: self.open_help("Klavye Kısayolları"))
         help_menu.addAction("Hakkında", lambda: QMessageBox.about(
-            self, "Devre Atölyesi", "PySide6 tabanlı Şema, Simülasyon, 2 Katmanlı PCB ve 3B Görünüm aracı.",
+            self, "Lucid EDA", "PySide6 tabanlı Şema, Simülasyon, 2 Katmanlı PCB ve 3B Görünüm aracı.",
         ))
         for key, callback in bindings:
             shortcut = QShortcut(QKeySequence(key), self.view)
@@ -321,7 +321,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
 
     def refresh(self):
         dirty_marker = " *" if self.is_dirty() else ""
-        self.setWindowTitle(f"{self.title}{dirty_marker} — Devre Atölyesi")
+        self.setWindowTitle(f"{self.title}{dirty_marker} — Lucid EDA")
         for name, scene in self.sheet_scenes.items():
             if name == PRIMARY_SHEET:
                 self.project.schematic = scene.schematic

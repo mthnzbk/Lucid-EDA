@@ -1,9 +1,9 @@
 ; Inno Setup script for Devre Atolyesi (Nuitka --standalone build)
 
-#define MyAppName "Devre Atölyesi"
+#define MyAppName "Lucid EDA"
 #define MyAppVersion "0.1.0"
-#define MyAppPublisher "Devre Atölyesi"
-#define MyAppExeName "DevreAtolyesi.exe"
+#define MyAppPublisher "Lucid EDA"
+#define MyAppExeName "Lucid EDA.exe"
 #define MyBuildDir "dist\main.dist"
 
 [Setup]
@@ -15,7 +15,7 @@ DefaultDirName={autopf}\DevreAtolyesi
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=dist\installer
-OutputBaseFilename=DevreAtolyesi-Setup-{#MyAppVersion}
+OutputBaseFilename=Lucid-EDA-Setup-{#MyAppVersion}
 SetupIconFile=devre_atolyesi\assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
@@ -31,7 +31,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "associate_devre"; Description: ".devre proje dosyalarını Devre Atölyesi ile ilişkilendir"; GroupDescription: "Dosya İlişkilendirme"
+Name: "associate_devre"; Description: ".devre proje dosyalarını Lucid EDA ile ilişkilendir"; GroupDescription: "Dosya İlişkilendirme"
 
 [Files]
 Source: "{#MyBuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -46,7 +46,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Root: HKA; Subkey: "Software\Classes\.devre"; ValueType: string; ValueName: ""; ValueData: "Devre.Project"; Flags: uninsdeletevalue; Tasks: associate_devre
 Root: HKA; Subkey: "Software\Classes\.devre"; ValueType: string; ValueName: "Content Type"; ValueData: "application/x-devre-project"; Flags: uninsdeletevalue; Tasks: associate_devre
 Root: HKA; Subkey: "Software\Classes\.devre\OpenWithProgids"; ValueType: string; ValueName: "Devre.Project"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate_devre
-Root: HKA; Subkey: "Software\Classes\Devre.Project"; ValueType: string; ValueName: ""; ValueData: "Devre Projesi"; Flags: uninsdeletekey; Tasks: associate_devre
+Root: HKA; Subkey: "Software\Classes\Devre.Project"; ValueType: string; ValueName: ""; ValueData: "Lucid EDA"; Flags: uninsdeletekey; Tasks: associate_devre
 Root: HKA; Subkey: "Software\Classes\Devre.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\devre_atolyesi\assets\project.ico,0"; Tasks: associate_devre
 Root: HKA; Subkey: "Software\Classes\Devre.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: associate_devre
 Root: HKA; Subkey: "Software\Classes\MIME\Database\Content Type\application/x-devre-project"; ValueType: string; ValueName: "Extension"; ValueData: ".devre"; Flags: uninsdeletekey; Tasks: associate_devre

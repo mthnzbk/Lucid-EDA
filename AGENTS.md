@@ -1,4 +1,4 @@
-# AGENTS.md — Devre Atölyesi
+# AGENTS.md — Lucid EDA
 
 PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülasyonu, 2 katmanlı PCB editörü (Gerber/Excellon üretimi) ve 3B kart görünümü.
 

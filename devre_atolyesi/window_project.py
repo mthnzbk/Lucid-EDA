@@ -94,7 +94,7 @@ class WindowProjectMixin:
     def open_dialog(self):
         if self.confirm_discard():
             name, _ = QFileDialog.getOpenFileName(
-                self, "Proje aç", "", "Devre Atölyesi Projesi (*.devre);;Tüm dosyalar (*)",
+                self, "Proje aç", "", "Lucid EDA Projesi (*.devre);;Tüm dosyalar (*)",
             )
             if name:
                 self.open_path(Path(name))
@@ -158,7 +158,7 @@ class WindowProjectMixin:
 
     def save_as(self):
         suggested = str(project_file.native_path(self.path)) if self.path else ""
-        name, _ = QFileDialog.getSaveFileName(self, "Projeyi kaydet", suggested, "Devre Atölyesi Projesi (*.devre)")
+        name, _ = QFileDialog.getSaveFileName(self, "Projeyi kaydet", suggested, "Lucid EDA Projesi (*.devre)")
         if not name:
             return False
         path = project_file.native_path(Path(name))

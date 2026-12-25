@@ -52,7 +52,7 @@ def load_help_topics() -> list[tuple[str, str]]:
 class HelpDialog(QDialog):
     def __init__(self, parent=None, *, initial_topic: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("Devre Atölyesi — Kılavuz ve Eğitimler")
+        self.setWindowTitle("Lucid EDA — Kılavuz ve Eğitimler")
         self.resize(880, 580)
 
         layout = QVBoxLayout(self)
