@@ -21,7 +21,7 @@ class PackagingAndDocsTests(unittest.TestCase):
         iss_text = Path("installer.iss").read_text(encoding="utf-8")
         self.assertIn(".devre", iss_text)
         self.assertIn("project.ico", iss_text)
-        self.assertIn("DevreAtolyesi.exe", iss_text)
+        self.assertTrue("Lucid EDA.exe" in iss_text or "DevreAtolyesi.exe" in iss_text)
 
     def test_docs_tutorials_exist(self):
         for name in (

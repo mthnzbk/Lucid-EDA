@@ -21,3 +21,4 @@ Sol bileşen paletinde ve **Hızlı bileşen ekle (`A`)** penceresinde parçalar
 2. Tüm yeni parçalar varsayılan bir **SMD/QFN/TQFP/WROOM/MINI** PCB kılıfıyla gelir; ayrıca kılıf atamanız gerekmez (isterseniz sağ paneldeki **PCB kılıfı ve pad eşlemesi…** ile özelleştirebilirsiniz).
 3. Şema bağlantılarını kurduktan sonra **Baskı Devre → Şemadan güncelle** komutuyla parçayı doğrudan `F.Cu` (Üst bakır) üzerine aktarın. QFN ve modüllerde merkez termal/GND pad (`EP/GND`) son pad numarası olarak tanımlıdır.
 4. **Baskı Devre → Üretim ZIP'i dışa aktar…** ile 2 katmanlı Gerber (`ust-bakir.gtl`, `alt-bakir.gbl`, `ust-pasta.gtp`, `ust-maske.gts`) çıktısını alabilirsiniz.
+5. Şemadaki tüm pasif, yarı iletken, sensör, ekran ve geliştirme kartı sembolleri artık doğrudan varsayılan bir PCB kılıfına sahiptir; PCB sağ panelindeki **Kılıf ara…** kutusundan aynı elemanın farklı THT/SMD kılıfları arasında (ör. `r_axial_762` ↔ `smd_r_0805`) anında geçiş yapabilirsiniz.

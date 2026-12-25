@@ -64,7 +64,7 @@ class PcbEnhancementTests(unittest.TestCase):
         expected = {
             "lm7805": "to220_3", "lm317": "to220_3", "ams1117_33": "sot223",
             "ds18b20": "to92_3", "ws2812b": "ws2812b_5050", "usb_c": "usb_c_11",
-            "usb_micro": "usb_micro_6", "switch_spdt": "hdr_1x3",
+            "usb_micro": "usb_micro_6", "switch_spdt": "switch_spdt_254",
             "ina219": "hdr_1x6", "bme280": "hdr_1x6", "acs712": "hdr_1x5",
         }
         for kind, fp_name in expected.items():
