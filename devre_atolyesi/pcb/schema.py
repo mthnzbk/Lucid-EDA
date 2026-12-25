@@ -60,6 +60,7 @@ class PlacedPart:
     y: float
     rotation: int = 0
     pin_mapping: tuple[tuple[str, str], ...] = ()
+    kind: str = ""
 
 
 @dataclass(frozen=True, order=True)

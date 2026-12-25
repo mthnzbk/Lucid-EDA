@@ -1,6 +1,7 @@
 from .extra_footprints import EXTRA_DEFAULTS, EXTRA_FOOTPRINTS
 from .model import Footprint, PadSpec
 from .smd_footprints import SMD_FOOTPRINTS
+from .stm32_footprints import STM32_FOOTPRINTS
 from ..schematic.catalog import MCU_FOOTPRINT_DEFAULTS
 from ..schematic.packages import HC00_UNIT_KINDS
 
@@ -59,6 +60,7 @@ FOOTPRINTS = {
     **{f"dip{count}": dip(count, 15.24 if count == 40 else 7.62) for count in (4, 8, 14, 16, 18, 20, 28, 40)},
     **SMD_FOOTPRINTS,
     **EXTRA_FOOTPRINTS,
+    **STM32_FOOTPRINTS,
 }
 
 DEFAULTS = {

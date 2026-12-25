@@ -1,5 +1,8 @@
-from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QMessageBox, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QMessageBox, QScrollArea, QVBoxLayout, QWidget,
+)
 
+from .footprint_families import recommended_footprints
 from .footprints import FOOTPRINTS
 
 
@@ -8,17 +11,23 @@ class FootprintDialog(QDialog):
         super().__init__(parent)
         self.part = part
         self.library = FOOTPRINTS | (custom_footprints or {})
+        self.assigned = assigned
         self.assignment = None
         self.mapping_drafts = {assigned[0]: assigned[1]} if assigned else {}
         self.active_key = ""
         self.setWindowTitle(f"PCB kılıfı · {part.ref} · {part.value}")
-        self.resize(450, 490)
+        self.resize(450, 520)
         layout = QVBoxLayout(self)
+
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Kılıf ara…")
+        layout.addWidget(self.search)
+
+        self.family_only = QCheckBox("Bileşene uygun kılıfları öncelikle göster")
+        self.family_only.setChecked(True)
+        layout.addWidget(self.family_only)
+
         self.footprint = QComboBox()
-        self.footprint.addItem("Otomatik kılıf eşlemesi", "")
-        for key, footprint in self.library.items():
-            if len(footprint.pads) >= len(part.pins):
-                self.footprint.addItem(footprint.name, key)
         layout.addWidget(self.footprint)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -38,12 +47,45 @@ class FootprintDialog(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
-        if assigned:
-            index = self.footprint.findData(assigned[0])
-            if index >= 0:
-                self.footprint.setCurrentIndex(index)
+
+        self._populate_footprints(initial_key=assigned[0] if assigned else "")
+        self.search.textChanged.connect(lambda: self._populate_footprints(initial_key=self.footprint.currentData() or ""))
+        self.family_only.toggled.connect(lambda: self._populate_footprints(initial_key=self.footprint.currentData() or ""))
         self.footprint.currentIndexChanged.connect(self.populate_pads)
         self.populate_pads()
+
+    def _populate_footprints(self, initial_key=""):
+        query = self.search.text().casefold().strip()
+        default_key = self.part.default[0] if self.part.default else ""
+        rec, others = recommended_footprints(
+            getattr(self.part, "kind", ""), len(self.part.pins), self.library,
+            ref=self.part.ref, default_key=default_key,
+        )
+        show_others = (not self.family_only.isChecked()) or bool(query) or (not rec)
+        self.footprint.blockSignals(True)
+        self.footprint.clear()
+        self.footprint.addItem("Otomatik kılıf eşlemesi", "")
+        added = set()
+        for key in rec:
+            fp = self.library[key]
+            if query and query not in fp.name.casefold() and query not in key.casefold():
+                continue
+            self.footprint.addItem(f"★ {fp.name}", key)
+            added.add(key)
+        if show_others:
+            for key in others:
+                fp = self.library[key]
+                if query and query not in fp.name.casefold() and query not in key.casefold():
+                    continue
+                self.footprint.addItem(fp.name, key)
+                added.add(key)
+        elif self.assigned and self.assigned[0] in self.library and self.assigned[0] not in added:
+            self.footprint.addItem(self.library[self.assigned[0]].name, self.assigned[0])
+        if initial_key:
+            index = self.footprint.findData(initial_key)
+            if index >= 0:
+                self.footprint.setCurrentIndex(index)
+        self.footprint.blockSignals(False)
 
     def populate_pads(self):
         if self.active_key:

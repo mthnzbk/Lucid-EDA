@@ -1,9 +1,10 @@
 from dataclasses import replace
 
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
+from .footprint_families import recommended_footprints
 from .footprints import FOOTPRINTS
 from .model import CopperPour, PadRef
 
@@ -83,7 +84,7 @@ def swap_part_footprint(board, part_id, fp_key, custom_footprints):
             replace(
                 net,
                 pads=tuple(
-                    PadRef(ref.part_id, remap.get(ref.pad, ref.pad)) if ref.part_id == part_id else ref
+                    PadRef(ref.part, remap.get(ref.number, ref.number)) if ref.part == part_id else ref
                     for ref in net.pads
                 ),
             )
@@ -108,6 +109,11 @@ class PcbPartToolsPanel(QWidget):
         self.fp_search.setPlaceholderText("Kılıf ara…")
         self.fp_search.textChanged.connect(self._populate_combo)
         layout.addWidget(self.fp_search)
+
+        self.family_only = QCheckBox("Bileşene uygun kılıfları öncelikle göster")
+        self.family_only.setChecked(True)
+        self.family_only.toggled.connect(self._populate_combo)
+        layout.addWidget(self.family_only)
 
         fp_row = QHBoxLayout()
         self.footprint_combo = QComboBox()
@@ -153,6 +159,7 @@ class PcbPartToolsPanel(QWidget):
             btn.setEnabled(count >= 2)
         self.footprint_combo.setEnabled(part is not None)
         self.fp_search.setEnabled(part is not None)
+        self.family_only.setEnabled(part is not None)
         self.apply_fp.setEnabled(part is not None)
         self.pad_edit_btn.setEnabled(part is not None)
         if part is None:
@@ -169,16 +176,39 @@ class PcbPartToolsPanel(QWidget):
         query = self.fp_search.text().casefold().strip()
         all_fps = {**FOOTPRINTS, **self.editor.custom_footprints}
         pad_n = len(part.footprint.pads)
-        ordered = sorted(all_fps.items(), key=lambda kv: (len(kv[1].pads) != pad_n, kv[1].name))
+        rec, others = recommended_footprints(
+            getattr(part, "kind", ""), pad_n, all_fps, ref=part.ref, current_name=part.footprint.name,
+        )
+        show_others = (not self.family_only.isChecked()) or bool(query) or (not rec)
         self.footprint_combo.blockSignals(True)
         self.footprint_combo.clear()
         current_idx = -1
-        for key, fp in ordered:
+        for key in rec:
+            fp = all_fps[key]
             if query and query not in fp.name.casefold() and query not in key.casefold():
                 continue
-            self.footprint_combo.addItem(f"{fp.name} ({len(fp.pads)} pad)", key)
+            self.footprint_combo.addItem(f"★ {fp.name} ({len(fp.pads)} pad)", key)
             if fp.name == part.footprint.name:
                 current_idx = self.footprint_combo.count() - 1
+        if show_others:
+            rec_set = set(rec)
+            rest = sorted(
+                (k for k in all_fps if k not in rec_set),
+                key=lambda k: (len(all_fps[k].pads) != pad_n, all_fps[k].name),
+            )
+            for key in rest:
+                fp = all_fps[key]
+                if query and query not in fp.name.casefold() and query not in key.casefold():
+                    continue
+                self.footprint_combo.addItem(f"{fp.name} ({len(fp.pads)} pad)", key)
+                if fp.name == part.footprint.name:
+                    current_idx = self.footprint_combo.count() - 1
+        elif current_idx < 0:
+            for key, fp in all_fps.items():
+                if fp.name == part.footprint.name:
+                    self.footprint_combo.insertItem(0, f"{fp.name} ({len(fp.pads)} pad)", key)
+                    current_idx = 0
+                    break
         if current_idx >= 0:
             self.footprint_combo.setCurrentIndex(current_idx)
         self.footprint_combo.blockSignals(False)

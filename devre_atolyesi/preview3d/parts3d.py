@@ -13,13 +13,21 @@ def component_color(part):
     footprint = part.footprint.name.casefold()
     if footprint.startswith(("arduino", "raspberry", "esp")):
         return QColor("#204e4a") if ("wroom" in footprint or "mini" in footprint) else QColor("#31627a")
+    if footprint.startswith("weact"):
+        return QColor("#1f242b")
+    if footprint.startswith("stm32 nucleo"):
+        return QColor("#e3e6ea")
+    if footprint.startswith("stm32 discovery"):
+        return QColor("#1f5e48")
+    if footprint.startswith("btt "):
+        return QColor("#282128")
     if footprint.startswith(("direnç", "resistor", "r_", "axial")):
         return QColor("#d5b783")
     if footprint.startswith(("led", "d_led")):
         return QColor("#be4f40")
     if footprint.startswith(("pin başlığı", "vidalı klemens", "connector", "header", "pinheader", "terminal", "j_")):
         return QColor("#47505a")
-    if footprint.startswith(("soic", "tssop", "tqfp", "qfn", "vqfn", "lga", "sot-", "sod-", "sma ", "smb ", "smc ", "dpak", "d2pak", "to-220", "to-247", "to-126", "to-92")):
+    if footprint.startswith(("soic", "tssop", "tqfp", "lqfp", "qfn", "vqfn", "lga", "tfbga", "bga", "sot-", "sod-", "sma ", "smb ", "smc ", "dpak", "d2pak", "to-220", "to-247", "to-126", "to-92")):
         return QColor("#2e323a")
     if footprint.startswith("usb"):
         return QColor("#b4bcc4")
@@ -70,6 +78,22 @@ def _esp32_module(view, part, width, height, high, name):
         yield from extruded_faces(view, rectangle(ax, ay, width * 0.55, 1.2, part.rotation), 0.8, 0.88, ant, ant, ant.darker(120))
 
 
+def _stm32_board_3d(view, part, width, height, high, color):
+    x, y, angle = part.x, part.y, part.rotation
+    yield from extruded_faces(view, rectangle(x, y, width, height, angle), 0, 1.6, color, color, color.darker(128))
+    mcu = QColor("#252830")
+    mcu_s = min(width, height) * 0.34
+    yield from extruded_faces(view, rectangle(x, y, mcu_s, mcu_s, angle), 1.6, 3.0, mcu, mcu, mcu.darker(130))
+    usb = QColor("#b8c0c8")
+    ux, uy = at_part(part, 0, -height / 2 + 4.5)
+    yield from extruded_faces(view, rectangle(ux, uy, min(width * 0.36, 9.0), 7.5, angle), 1.6, 4.8, usb, usb, usb.darker(125))
+    hdr = QColor("#20242a")
+    hdr_z = min(high, 8.5)
+    for side in (-1, 1):
+        hx, hy = at_part(part, side * (width / 2 - 2.2), 0)
+        yield from extruded_faces(view, rectangle(hx, hy, 2.5, height * 0.72, angle), 1.6, hdr_z, hdr, hdr, hdr.darker(125))
+
+
 def part_faces(view, part):
     fp = part.footprint
     if fp.body_height <= 0 or min(fp.width, fp.height) <= 0:
@@ -81,9 +105,18 @@ def part_faces(view, part):
     if name.startswith("esp32") and ("wroom" in name or "mini" in name):
         yield from _esp32_module(view, part, width, height, high, name)
         return
-    if name.startswith(("soic", "tssop", "tqfp")):
+    if name.startswith(("weact", "stm32 nucleo", "stm32 discovery", "arduino portenta", "btt ")):
+        yield from _stm32_board_3d(view, part, width, height, high, color)
+        return
+    if name.startswith(("soic", "tssop", "tqfp", "lqfp")):
         yield from _smd_leads(view, part, width, height)
         yield from extruded_faces(view, rectangle(x, y, width, height, angle), 0.12, high, color, color, color.darker(130))
+        yield from _pin1_dot(view, part, -width / 2 + 0.7, -height / 2 + 0.7, high)
+        return
+    if name.startswith(("tfbga", "bga")):
+        sub = QColor("#1f4d3a")
+        yield from extruded_faces(view, rectangle(x, y, width, height, angle), 0.18, 0.45, sub, sub, sub.darker(130))
+        yield from extruded_faces(view, rectangle(x, y, width * 0.96, height * 0.96, angle), 0.45, high, color, color, color.darker(130))
         yield from _pin1_dot(view, part, -width / 2 + 0.7, -height / 2 + 0.7, high)
         return
     if name.startswith(("qfn", "vqfn", "lga")):

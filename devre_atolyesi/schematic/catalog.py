@@ -285,7 +285,16 @@ mcu("pic18f4550", "PIC18F4550", PIC,
 
 from .catalog_esp32 import ESP32_FOOTPRINT_DEFAULTS, register_esp32
 from .catalog_mcu_avr_pic import MCU_AVR_PIC_DEFAULTS, register_mcu_avr_pic
+from .catalog_stm32 import STM32_CHIP_DEFAULTS, register_stm32
+from .catalog_stm32_boards import STM32_BOARD_DEFAULTS, register_stm32_boards
 
 register_mcu_avr_pic(chip)
 register_esp32(chip)
-MCU_FOOTPRINT_DEFAULTS = {**MCU_AVR_PIC_DEFAULTS, **ESP32_FOOTPRINT_DEFAULTS}
+register_stm32(chip)
+register_stm32_boards(chip)
+MCU_FOOTPRINT_DEFAULTS = {
+    **MCU_AVR_PIC_DEFAULTS,
+    **ESP32_FOOTPRINT_DEFAULTS,
+    **STM32_CHIP_DEFAULTS,
+    **STM32_BOARD_DEFAULTS,
+}

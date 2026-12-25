@@ -55,6 +55,7 @@ class PhysicalPart:
     pins: dict[str, str]
     locations: tuple[tuple[str, str], ...]
     default: tuple[str, dict[str, str]] | None
+    kind: str = ""
 
 
 def physical_parts(network, variant=""):
@@ -78,7 +79,7 @@ def physical_parts(network, variant=""):
                 defaults.setdefault(name, {}).update(mapping)
         default = next(iter(defaults.items())) if len(defaults) == 1 else None
         yield PhysicalPart(key, part.options.package or part.uid, physical_ref(path, part), part.value, pins,
-                           tuple((page, unit.ref) for page, _, unit in units), default)
+                           tuple((page, unit.ref) for page, _, unit in units), default, part.kind)
 
 
 def resolve_footprint(part, assignments, custom_footprints=None):
@@ -116,7 +117,7 @@ def part_bounds(part):
 
 
 def place_new(part, footprint, board, occupied):
-    template = PlacedPart(part.key, part.ref, part.value, footprint, 0., 0.)
+    template = PlacedPart(part.key, part.ref, part.value, footprint, 0., 0., kind=part.kind)
     x0, y0, x1, y1 = part_bounds(template)
     width = board.width if board.outline else max(board.width, x1 - x0 + 8)
     height = board.height if board.outline else max(board.height, y1 - y0 + 8)
@@ -157,7 +158,7 @@ def board_from_schematic(network, previous=None, *, variant="", assignments=None
         if original is None:
             pending.append((part, footprint, pin_mapping))
         else:
-            parts.append(replace(original, ref=part.ref, value=part.value, footprint=footprint,
+            parts.append(replace(original, ref=part.ref, value=part.value, footprint=footprint, kind=part.kind,
                                  pin_mapping=pin_mapping if original.pin_mapping or upgrade_pin_mapping else ()))
         for path, ref in part.locations:
             sheet = network.pages[path]
