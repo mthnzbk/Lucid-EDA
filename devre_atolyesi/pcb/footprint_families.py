@@ -91,6 +91,7 @@ COMPONENT_FAMILIES: dict[str, tuple[str, ...]] = {
     "battery": ("battery_cr2032", "hdr_1x2", "terminal_2"),
     "pulse_source": ("hdr_1x2", "terminal_2"),
     "sine_source": ("hdr_1x2", "terminal_2"),
+    "func_gen": ("hdr_1x2", "terminal_2"),
     "connector": ("hdr_1x2", "terminal_2"),
     "test_point": ("hdr_1x2",),
     "motor_dc": ("hdr_1x2", "terminal_2"),

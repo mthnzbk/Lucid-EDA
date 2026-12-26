@@ -83,6 +83,10 @@ def export_spice_netlist(network, title: str = "Lucid EDA", variant: str = "", t
             elif part.kind == "sine_source":
                 off, amp, freq = parameters(part)
                 lines.append(f"V{ref} {nd(path, part.ref, '1')} {nd(path, part.ref, '2')} SIN({off:g} {amp:g} {freq:g})")
+            elif part.kind == "func_gen":
+                _mode, lo, hi, freq, duty = parameters(part)
+                per = 1.0 / freq
+                lines.append(f"V{ref} {nd(path, part.ref, '1')} {nd(path, part.ref, '2')} PULSE({lo:g} {hi:g} 0 1u 1u {per * duty:g} {per:g})")
             elif part.kind == "pulse_source":
                 p = parameters(part)
                 if isinstance(p, tuple) and len(p) >= 3:

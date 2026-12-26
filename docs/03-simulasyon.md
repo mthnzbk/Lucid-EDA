@@ -46,6 +46,9 @@
 - **Çoklu MCU `FW` Desteği ve Seri Monitör:** Şema notuna `FW <REF>` (ör. `FW U1` — Uno, Nano, ATtiny, STM32, RP2040, ESP32 kartları için) yazarak `pinMode`, `digitalRead`, `digitalWrite`, `analogWrite`, `delay` ve `Serial.begin(115200)` / `Serial.println("...")` komutlarını çalıştırabilir; çıktıları simülasyon penceresindeki **Seri Monitör (UART)** sekmesinden izleyebilirsiniz.
 - **Parametre Tarama (Parametric Sweep):** Simülasyon penceresindeki **Parametre Tarama** sekmesinden bir bileşene virgülle ayrılmış değerler (ör. `1k, 4.7k, 10k`) verip tüm eğrileri tek grafikte kıyaslayın.
 - **SPICE (`.cir`) Dışa Aktarma:** Simülasyon penceresindeki **SPICE (.cir)…** düğmesiyle veya **Dosya → SPICE netlist (.cir) olarak kaydet…** menüsünden devreyi ngspice/LTspice uyumlu `.cir` dosyasına aktarın.
+- **Fonksiyon Üreteci (`func_gen`):** Şemaya **Fonksiyon üreteci** ekleyip `PWM / 0 V / 5 V / 1 kHz / 50%`, `UCGEN / 0 V / 5 V / 1 kHz` veya `TESTERE / 0 V / 5 V / 1 kHz` biçiminde kare/PWM, üçgen ve testere dalga sinyalleri üretebilirsiniz.
+- **Mantık Analizörü (I²C / SPI / UART):** Simülasyon penceresindeki **Mantık Analizörü** sekmesinden kanalları seçip zaman ekseninde dijital dalgaları ve çözümlenen I²C (`START`, `0xXX`, `ACK/NACK`, `STOP`), SPI ve UART paketlerini inceleyin.
+- **Monte Carlo / Tolerans Analizi:** **Monte Carlo** sekmesinden pasif bileşen toleranslarına (`%1`, `%5`, `%10`) göre çoklu deneme çalıştırıp Nominal + En Düşük + En Yüksek zarf eğrilerini görün.
 - **AVR HEX (`FWHEX`):** **Uno HEX yükle** ile derlenmiş ATmega328P `.hex` dosyasını bağlayıp 16 MHz zamanlamayla donanımsal GPIO ve Timer0 PWM çıkışlarını izleyebilirsiniz.
 
 > **Sonraki adım:** [04 — 2 Katmanlı PCB ve 3B Görünüm](04-pcb-ve-3b.md)

@@ -8,6 +8,7 @@ from .autorouter import pad_size
 from .editor_helpers import AIRWIRE, BLOCKED, BOARD, COPPER, DRILL, ISSUE, SELECTED, SILK, SURROUND, path_through, qpoint
 from .model import Track, board_holes, board_outline, copper_layers, hole_span, pad_dimensions, pad_drill_span, pad_position, pour_contours
 from .pcb_pro_ops import live_drag_issues
+from .pcb_router_pro import diff_pair_length_delta
 
 class PcbRenderMixin:
     def drawBackground(self, painter, rect):
@@ -96,6 +97,17 @@ class PcbRenderMixin:
             painter.drawLine(center + QPointF(-2.7, 0), center + QPointF(2.7, 0))
             painter.drawLine(center + QPointF(0, -2.7), center + QPointF(0, 2.7))
         self.draw_measure(painter)
+        active_net = self.route.net if self.route is not None else (selected_track.net if selected_track is not None else "")
+        if active_net:
+            pair = next((dp for dp in board.differential_pairs if active_net in (dp.positive, dp.negative)), None)
+            if pair is not None:
+                _, _, delta_mm = diff_pair_length_delta(board, pair)
+                anchor = self.route.points[-1] if self.route is not None else selected_track.points[-1]
+                font = QFont("Segoe UI")
+                font.setPointSizeF(1.3)
+                painter.setFont(font)
+                painter.setPen(SELECTED)
+                painter.drawText(qpoint(anchor) + QPointF(0.8, -0.8), f"ΔL: {delta_mm:.2f} mm")
 
     def draw_measure(self, painter):
         if self.measure_start is None:

@@ -3,11 +3,12 @@ from math import hypot
 
 from PySide6.QtCore import Qt
 
-from .autorouter import ObstacleMap, compact, copper_rules, manual_route
+from .autorouter import ObstacleMap, compact, copper_rules
 from .editor_helpers import (
     ACTIVE_LAYER, Attachment, Drag, Route, pad_distance, segment_projection, track_length_axis,
 )
 from .model import Track, Via, copper_layers, pad_position
+from .pcb_router_pro import shove_blocking_tracks, smart_walkaround_route
 
 class PcbInteractionMixin:
     def route_plan(self, end):
@@ -16,8 +17,8 @@ class PcbInteractionMixin:
         angle = self.editor.route_angle.currentData()
         key = (self.layer, start, end, grid, self.x_first, self.route.width, angle)
         if key != self.preview_key:
-            self.preview = manual_route(self.route_space, self.layer, start, end, self.route.width, grid,
-                                        x_first=self.x_first, angle=angle)
+            self.preview = smart_walkaround_route(self.route_space, self.layer, start, end, self.route.width, grid,
+                                                  x_first=self.x_first, angle=angle)
             self.preview_key = key
         points, allowed = self.preview
         return compact((*self.route.points[:-1], *points)), allowed
@@ -41,6 +42,13 @@ class PcbInteractionMixin:
             self.editor.hint(f"{obstacle} hedefi {self.route.net} netine bağlanamaz.")
         else:
             points, allowed = self.route_plan(target.point if target else self.snap_on_board(point))
+            base_board = self.board
+            if not allowed and len(points) > 1:
+                cand = Track(self.route.net, self.layer, self.route.width, points)
+                shoved_board, shoved_n = shove_blocking_tracks(self.board, cand, self.route_space.clearance)
+                if shoved_n > 0:
+                    base_board = shoved_board
+                    allowed = True
             if not allowed:
                 reason = self.route_blocker(points)
                 self.editor.hint(f"Yolu engelliyor · {reason}." if reason else
@@ -49,9 +57,9 @@ class PcbInteractionMixin:
                 return
             if target and (len(points) > 1 or self.route.tracks):
                 current = (Track(self.route.net, self.layer, self.route.width, points),) if len(points) > 1 else ()
-                tracks = (*self.board.tracks, *self.route.tracks, *current)
-                vias = (*self.board.vias, *self.route.vias)
-                if self.editor.commit_route_edit((replace(self.board, tracks=tracks, vias=vias),), "PCB yolu çiz"):
+                tracks = (*base_board.tracks, *self.route.tracks, *current)
+                vias = (*base_board.vias, *self.route.vias)
+                if self.editor.commit_route_edit((replace(base_board, tracks=tracks, vias=vias),), "PCB yolu çiz"):
                     self.editor.hint("Yol eklendi. Bir sonraki yol için bağlı bir pad seçin.")
             else:
                 self.route.points[:] = points

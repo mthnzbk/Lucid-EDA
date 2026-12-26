@@ -19,6 +19,8 @@ class WindowPcbMixin:
         pcb_menu.addAction("Şemadan güncelle", self.sync_pcb)
         pcb_menu.addAction("Seçili parçayı 3B görünümde aç", self.focus_selected_3d)
         pcb_menu.addAction("Kart sınırı, bakır ve üretim ayarları…", self.edit_board_settings)
+        pcb_menu.addAction("Kart sınırını DXF / SVG'den içe aktar…", self.import_board_outline)
+        pcb_menu.addAction("Diferansiyel çift paralel yönlendir…", self.route_differential_pair)
         pcb_menu.addAction("Diferansiyel çift uzunluğunu eşle…", self.tune_differential_pair)
         pcb_menu.addAction("Pad-yol gözyaşı (Teardrop) ekle", self.apply_pcb_teardrops)
         pcb_menu.addAction("Üretim ZIP’i dışa aktar…", self.export_pcb)
@@ -90,6 +92,45 @@ class WindowPcbMixin:
         dialog = BoardSettingsDialog(self, self.pcb.board)
         if dialog.exec():
             self.pcb.commit(dialog.result_board, "Kart ve üretim ayarlarını değiştir")
+
+    def import_board_outline(self):
+        from .pcb.outline_import import apply_imported_outline, import_outline_dxf, import_outline_svg
+
+        name, _ = QFileDialog.getOpenFileName(
+            self, "Kart sınırı içe aktar", "", "DXF / SVG (*.dxf *.svg);;Tüm dosyalar (*)",
+        )
+        if not name:
+            return
+        path = Path(name)
+        try:
+            poly = import_outline_dxf(path) if path.suffix.lower() == ".dxf" else import_outline_svg(path)
+            updated = apply_imported_outline(self.pcb.board, poly)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Kart sınırı içe aktarılamadı", str(error))
+            return
+        self.tabs.setCurrentWidget(self.pcb)
+        if self.pcb.commit(updated, "Kart sınırını DXF/SVG'den içe aktar"):
+            self.pcb.hint(f"Kart sınırı güncellendi ({len(poly)} köşe).")
+
+    def route_differential_pair(self):
+        from .pcb.pcb_pro_ops import route_diff_pair_parallel
+
+        board = self.pcb.board
+        pairs = {f"{pair.positive} / {pair.negative}": pair for pair in board.differential_pairs}
+        if not pairs:
+            self.statusBar().showMessage("Önce kart ayarlarında bir diferansiyel çift tanımlayın.", 5000)
+            return
+        name, ok = QInputDialog.getItem(self, "Paralel diferansiyel yönlendirme", "Diferansiyel çift", list(pairs), 0, False)
+        if not ok:
+            return
+        try:
+            routed = route_diff_pair_parallel(board, pairs[name], layer=self.pcb.view.layer)
+        except ValueError as error:
+            QMessageBox.warning(self, "Paralel yönlendirme yapılamadı", str(error))
+            return
+        self.tabs.setCurrentWidget(self.pcb)
+        if self.pcb.commit(routed, "Diferansiyel çifti paralel yönlendir"):
+            self.pcb.hint("Diferansiyel çift paralel olarak yönlendirildi.")
 
     def tune_differential_pair(self):
         from .pcb.length_tuning import tune_pair

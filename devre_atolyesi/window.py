@@ -249,6 +249,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcut.activated.connect(callback)
             self.editor_shortcuts.append(shortcut)
+        self.apply_saved_preferences()
 
     def filter_symbols(self, text):
         query = text.casefold().replace("\u0307", "").strip()

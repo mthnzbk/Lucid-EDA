@@ -32,4 +32,9 @@ Uygulama açıldığında boş bir **"Adsız proje"** şema sahnesi ile başlar 
 | Görünümü sığdır | `F` |
 | Yakınlaştır / Kaydır | Fare tekerleği / Orta tuş sürükle |
 
+## 4. Proje Şablonları, Tema ve Kısayol Tercihleri
+
+- **Şablondan Yeni Proje:** **Dosya → Şablondan yeni proje…** üzerinden tek tıkla başlangıç projeleri (*USB-C 5V → 3.3V Güç Katı*, *STM32F401 Minimum Sistem*, *ESP32-S3 Sensör Kartı*, *Arduino Uno Shield Tabanı*) açabilirsiniz.
+- **Görünüm ve Kısayollar:** **Düzenle → Görünüm ve Kısayollar…** penceresinden varsayılan sistem stilini koruyabilir veya isteğe bağlı **Koyu / Açık çalışma modu** ile editör kısayollarını (`W`, `N`, `A`, `R`, `F` vb.) özelleştirebilirsiniz.
+
 > **Sonraki adım:** [02 — Devre Tasarımı](02-devre-tasarimi.md)

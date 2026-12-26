@@ -20,6 +20,7 @@ from .schematic.sim_analysis import ac_frequency_sweep
 from .schematic.simulation import DISPLAY_TEST_MODULES, parameters, simulate
 from .schematic.spice_export import export_spice_netlist
 from .sim_plot import BodePlot, TracePlot
+from .sim_pro_tabs import LogicAnalyzerTab, MonteCarloTab
 from .sim_tabs import SerialMonitorTab, SweepTab
 
 
@@ -192,6 +193,10 @@ class SimulationDialog(QDialog):
         self.tabs.addTab(self.sweep_tab, "Parametre Tarama")
         self.serial_tab = SerialMonitorTab(self)
         self.tabs.addTab(self.serial_tab, "Seri Monitör (UART)")
+        self.logic_tab = LogicAnalyzerTab(self)
+        self.tabs.addTab(self.logic_tab, "Mantık Analizörü")
+        self.mc_tab = MonteCarloTab(self)
+        self.tabs.addTab(self.mc_tab, "Monte Carlo")
         simulation_help = QLabel(
             "Diyot ve transistör akımları yaklaşık hesaplanır. 74HC00, 74HC14 ve 74HC595 girişleri ile "
             "sayısal ekranlar besleme gerilimine göre örneklenir. Darbe kaynağı BIT, I2C ve TM1637 desenleri üretir."
@@ -235,6 +240,8 @@ class SimulationDialog(QDialog):
         self.populate_displays()
         self.sweep_tab.refresh_options()
         self.serial_tab.refresh_logs()
+        self.logic_tab.refresh_channels()
+        self.mc_tab.refresh_options()
 
     def populate_displays(self):
         self.screen_picker.blockSignals(True)
@@ -353,6 +360,8 @@ class SimulationDialog(QDialog):
         self.populate_displays()
         self.sweep_tab.refresh_options()
         self.serial_tab.refresh_logs()
+        self.logic_tab.refresh_channels()
+        self.mc_tab.refresh_options()
         if self.displays:
             self.tabs.setCurrentWidget(self.screens)
         if not self.traces:

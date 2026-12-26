@@ -46,7 +46,7 @@ class Trace:
 
 CAPACITORS = {"capacitor", "electrolytic"}
 DISPLAY_TEST_MODULES = DIGITAL_DISPLAYS
-VOLTAGE_SOURCES = {"battery", "pulse_source", "sine_source"}
+VOLTAGE_SOURCES = {"battery", "pulse_source", "sine_source", "func_gen"}
 DIODES = {"diode", "led", "zener"}
 BIPOLAR = {"npn", "pnp"}
 MOSFETS = {"nmos", "pmos"}
@@ -64,8 +64,41 @@ class Element:
     data: tuple[float, ...] | Pattern
 
 
+def eval_func_gen(data, time: float) -> float:
+    mode, low, high, freq, duty = data
+    phase = (time * freq) % 1.0
+    if mode == "TRI":
+        level = phase / duty if phase < duty else (1.0 - phase) / max(1e-6, 1.0 - duty)
+        return low + (high - low) * level
+    if mode == "SAW":
+        return low + (high - low) * phase
+    return high if phase < duty else low
+
+
 def parameters(part):
     kind, value = part.kind, part.value
+    if kind == "func_gen":
+        fields = [f.strip() for f in value.split("/")]
+        if len(fields) not in (4, 5):
+            raise ValueError(f"{part.ref} için fonksiyon üreteci: tür / düşük V / yüksek V / frekans Hz [/ görev %].")
+        raw_mode = fields[0].upper()
+        if raw_mode in {"KARE", "SQUARE", "PWM"}:
+            mode = "PWM"
+        elif raw_mode in {"UCGEN", "ÜÇGEN", "TRIANGLE", "TRI"}:
+            mode = "TRI"
+        elif raw_mode in {"TESTERE", "SAW", "SAWTOOTH"}:
+            mode = "SAW"
+        else:
+            raise ValueError(f"Desteklenmeyen dalga türü: {fields[0]} (PWM / UCGEN / TESTERE)")
+        low = number(fields[1], ("V", "v"))
+        high = number(fields[2], ("V", "v"))
+        freq = number(fields[3], ("Hz", "hz"))
+        duty = 0.5
+        if len(fields) == 5:
+            duty = min(0.99, max(0.01, float(fields[4].rstrip("% ").replace(",", ".")) / 100.0))
+        if freq <= 0:
+            raise ValueError(f"Frekans pozitif olmalı · {part.ref}")
+        return (mode, low, high, freq, duty)
     if kind in {"pulse_source", "sine_source"}:
         fields = value.split("/")
         pulse = kind == "pulse_source"

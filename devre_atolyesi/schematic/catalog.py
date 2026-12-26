@@ -69,6 +69,7 @@ two_terminal("buzzer_active", "Buzzer (aktif)", MOTORS, "BZ", "Aktif buzzer", "+
 two_terminal("buzzer_passive", "Buzzer (pasif)", MOTORS, "BZ", "Pasif buzzer")
 two_terminal("crystal", "Kuvars kristal (pasif)", "Pasifler", "Y", "16 MHz")
 two_terminal("fuse", "Sigorta", CONNECTIONS, "F", "1 A")
+two_terminal("func_gen", "Fonksiyon üreteci", "Besleme", "FG", "PWM / 0 V / 5 V / 1 kHz / 50%", "+", "−")
 two_terminal("diac", "Diyak (DIAC)", "Yarı iletkenler", "D", "DB3", "A1", "A2")
 for kind, name, label in (("potentiometer", "Potansiyometre", "10 kΩ"), ("trimpot", "Trimpot", "10 kΩ")):
     pins = (*terminal_pair("A", "B"), Pin("3", "Sürgü", 0, 32))

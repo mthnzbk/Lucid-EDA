@@ -160,7 +160,7 @@ EXTRA_FOOTPRINTS: dict[str, Footprint] = {
 EXTRA_DEFAULTS: dict[str, str] = {
     "inductor": "inductor_axial_762", "npn": "to92_3", "pnp": "to92_3",
     "nmos": "to220_3", "pmos": "to220_3", "triac": "to220_3", "diac": "diode_do35_762",
-    "battery": "hdr_1x2", "pulse_source": "hdr_1x2", "sine_source": "hdr_1x2",
+    "battery": "hdr_1x2", "pulse_source": "hdr_1x2", "sine_source": "hdr_1x2", "func_gen": "hdr_1x2",
     "opamp": "sot23_5", "crystal": "crystal_hc49s", "oscillator_dip14": "oscillator_dip14_4pin",
     "fuse": "fuse_5x20", "potentiometer": "pot_rv09_3pin", "trimpot": "trimpot_3296",
     "relay_spdt": "relay_srd_5pin", "buzzer_active": "buzzer_12mm", "buzzer_passive": "buzzer_12mm",

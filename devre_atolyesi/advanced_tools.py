@@ -36,11 +36,13 @@ class AdvancedTools(HierarchyTools):
 
     def build_advanced_actions(self, file_menu, edit_menu, schematic_menu, pages):
         file_menu.addAction("Başka projeyle karşılaştır…", self.compare_project)
+        file_menu.addAction("Şablondan yeni proje…", self.open_template_dialog)
         file_menu.addAction("Netlist olarak kaydet…", self.export_netlist)
         file_menu.addAction("SPICE netlist (.cir) olarak kaydet…", self.export_spice_netlist)
         file_menu.addAction("Sipariş BOM dışa aktar (LCSC / DigiKey / Mouser)…", self.export_supplier_bom)
         file_menu.addAction("Montaj varyantları…", self.manage_variants)
         edit_menu.addAction("Seçili bileşenleri topluca düzenle…", self.bulk_edit)
+        edit_menu.addAction("Görünüm ve Kısayollar…", self.open_preferences_dialog)
         schematic_menu.addAction("Sayfa portunun karşı uçları…", self.jump_selected_port)
         schematic_menu.addAction("Seçili demetten hat çıkar…", self.add_bus_tap)
         schematic_menu.addAction("Çift op-amp ekle", self.add_dual_opamp)

@@ -151,6 +151,39 @@ class WindowProjectMixin:
         from .help_dialog import HelpDialog
         HelpDialog(self, initial_topic=topic).exec()
 
+    def open_template_dialog(self):
+        from PySide6.QtWidgets import QInputDialog
+        from .schematic.templates import PROJECT_TEMPLATES
+
+        if not self.confirm_discard():
+            return
+        names = list(PROJECT_TEMPLATES)
+        choice, ok = QInputDialog.getItem(self, "Şablondan yeni proje", "Başlangıç şablonu", names, 0, False)
+        if not ok:
+            return
+        self.install_project(PROJECT_TEMPLATES[choice](), choice)
+
+    def apply_saved_preferences(self):
+        from .ui_preferences import apply_shortcut_map, apply_theme, load_preferences
+
+        prefs = load_preferences(self.data_folder)
+        apply_theme(self, prefs["theme"])
+        apply_shortcut_map(self, prefs["shortcuts"])
+
+    def open_preferences_dialog(self):
+        from .ui_preferences import (
+            PreferencesDialog, apply_shortcut_map, apply_theme, load_preferences, save_preferences,
+        )
+
+        prefs = load_preferences(self.data_folder)
+        dlg = PreferencesDialog(self, prefs)
+        if not dlg.exec():
+            return
+        updated = dlg.result_preferences()
+        save_preferences(self.data_folder, updated)
+        apply_theme(self, updated["theme"])
+        apply_shortcut_map(self, updated["shortcuts"])
+
     def save(self):
         if self.path is None or self.path.suffix.lower() != project_file.EXTENSION:
             return self.save_as()

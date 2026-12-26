@@ -17,8 +17,8 @@ from .sim_extra import (
 from .sim_models import (
     BIPOLAR, BRANCH_VARIABLES, CAPACITORS, CONTROLLED, DIODES, DISPLAY_TEST_MODULES, ENG, INLINE,
     MOSFETS, SCALES, SUPPORTED, SWITCHES, VOLTAGE_SOURCES, Element, Trace, collect_power_rails,
-    conductance_curve, controlled_current, junction, junction_branches, knee, number, parameters,
-    relay_parameters, solve, switch_conductance,
+    conductance_curve, controlled_current, eval_func_gen, junction, junction_branches, knee, number,
+    parameters, relay_parameters, solve, switch_conductance,
 )
 
 def transient(network: Network, duration: float, steps: int, variant="") -> tuple[tuple[float, ...], list[Trace]]:
@@ -225,6 +225,8 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                         rhs[row] = -data[0] / dt * previous[row]
                 elif kind == "sine_source":
                     rhs[row] = data[0] + data[1] * sin(tau * data[2] * time)
+                elif kind == "func_gen":
+                    rhs[row] = eval_func_gen(data, time)
                 elif isinstance(data, Pattern):
                     rhs[row] = data.at(time)
                 elif kind == "pulse_source" and previous is not None:
