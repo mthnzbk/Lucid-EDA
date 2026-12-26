@@ -37,6 +37,8 @@ class AdvancedTools(HierarchyTools):
     def build_advanced_actions(self, file_menu, edit_menu, schematic_menu, pages):
         file_menu.addAction("Başka projeyle karşılaştır…", self.compare_project)
         file_menu.addAction("Netlist olarak kaydet…", self.export_netlist)
+        file_menu.addAction("SPICE netlist (.cir) olarak kaydet…", self.export_spice_netlist)
+        file_menu.addAction("Sipariş BOM dışa aktar (LCSC / DigiKey / Mouser)…", self.export_supplier_bom)
         file_menu.addAction("Montaj varyantları…", self.manage_variants)
         edit_menu.addAction("Seçili bileşenleri topluca düzenle…", self.bulk_edit)
         schematic_menu.addAction("Sayfa portunun karşı uçları…", self.jump_selected_port)
@@ -223,6 +225,33 @@ class AdvancedTools(HierarchyTools):
             reports.export_netlist(path, network)
         except (OSError, ValueError) as error:
             QMessageBox.warning(self, "Netlist kaydedilemedi", str(error))
+
+    def export_spice_netlist(self):
+        from .schematic.spice_export import export_spice_netlist
+
+        self.apply_value()
+        path = self.choose_save("SPICE netlist kaydet", Path(self.title + ".cir"), ".cir", "SPICE Netlist (*.cir *.sp)")
+        if path is None:
+            return
+        try:
+            network = build_network(self.live_pages(), self.project.module_pages)
+            path.write_text(export_spice_netlist(network, title=self.title, variant=self.project.active_variant), encoding="utf-8")
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "SPICE netlist kaydedilemedi", str(error))
+
+    def export_supplier_bom(self):
+        from .outputs import write_supplier_bom_csv
+
+        self.apply_value()
+        path = self.choose_save("Sipariş BOM kaydet", Path(self.title + "-siparis-bom.csv"), ".csv", "CSV (*.csv)")
+        if path is None:
+            return
+        try:
+            pages = build_network(self.live_pages(), self.project.module_pages).pages
+            fp_map = {p.ref: p.footprint.name for p in self.pcb.board.parts}
+            write_supplier_bom_csv(path, pages, variant=self.project.active_variant, footprints=fp_map)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Sipariş BOM kaydedilemedi", str(error))
 
     def show_test_points(self):
         self.apply_value()

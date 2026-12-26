@@ -37,4 +37,10 @@ Bu bölümde sıfırdan bir şema çizmeyi, akıllı kablolama araçlarını ve 
 - **Şema inceleme (`Ctrl+F`) → Kontrol** sekmesinden ERC uyarılarını (açık uçlar, birleşen beslemeler, çoklu çıkışlar, seviye uyumsuzluğu, bağlantısız T kesişimleri) inceleyip gerekçeyle kabul edebilirsiniz.
 - Kullanılmayan bir pini işaretlemek için pin üzerine gelip `X` tuşuna basın.
 
+## 6. Favori Bileşenler, KiCad Sembol İçe Aktarma ve Sipariş BOM
+
+- **Hızlı Bileşen Ekle (`A`) — Favoriler:** Arama penceresinde sık kullandığınız bileşeni seçip **★ Favori** düğmesiyle sabitleyebilirsiniz; favoriler listenin en üstünde `★` işaretiyle tutulur ve **Yalnızca favoriler** kutusuyla süzülebilir.
+- **KiCad Sembol İçe Aktarma:** **Şema → KiCad kütüphanesi içe aktar…** ile `.kicad_sym` dosyalarındaki sembolleri doğrudan projenize alabilirsiniz.
+- **Sipariş BOM (LCSC / DigiKey / Mouser):** **Dosya → Sipariş BOM dışa aktar (LCSC / DigiKey / Mouser)…** ile aynı değer ve üretici koduna (`MPN`) sahip parçaları gruplayarak tedarikçi uyumlu CSV çıkarabilirsiniz.
+
 > **Sonraki adım:** [03 — Devre Simülasyonu](03-simulasyon.md)

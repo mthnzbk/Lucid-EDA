@@ -7,6 +7,7 @@ from . import model
 from .autorouter import pad_size
 from .editor_helpers import AIRWIRE, BLOCKED, BOARD, COPPER, DRILL, ISSUE, SELECTED, SILK, SURROUND, path_through, qpoint
 from .model import Track, board_holes, board_outline, copper_layers, hole_span, pad_dimensions, pad_drill_span, pad_position, pour_contours
+from .pcb_pro_ops import live_drag_issues
 
 class PcbRenderMixin:
     def drawBackground(self, painter, rect):
@@ -82,6 +83,11 @@ class PcbRenderMixin:
             painter.setBrush(Qt.BrushStyle.NoBrush)
             for x, y in self.issue_points:
                 painter.drawEllipse(QPointF(x, y), .7, .7)
+        if self.drag_board is not None:
+            painter.setPen(QPen(BLOCKED, .22, Qt.PenStyle.DashLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for x, y in live_drag_issues(self.drag_board):
+                painter.drawEllipse(QPointF(x, y), 1.4, 1.4)
         if self.marked_point is not None:
             center = qpoint(self.marked_point)
             painter.setBrush(Qt.BrushStyle.NoBrush)

@@ -18,7 +18,9 @@ from .schematic.library import DISPLAY_ART
 from .schematic.network import readable_path
 from .schematic.sim_analysis import ac_frequency_sweep
 from .schematic.simulation import DISPLAY_TEST_MODULES, parameters, simulate
+from .schematic.spice_export import export_spice_netlist
 from .sim_plot import BodePlot, TracePlot
+from .sim_tabs import SerialMonitorTab, SweepTab
 
 
 LCD_TEST = "00 01 0C 80\n40 44 65 76 72 65 20 41 74 6F 6C 79 65 73 69\n00 C0\n40 4D 65 72 68 61 62 61 21"
@@ -111,6 +113,9 @@ class SimulationDialog(QDialog):
         csv_button = QPushButton("CSV dışa aktar…")
         csv_button.clicked.connect(lambda: self.export_csv())
         row.addWidget(csv_button)
+        spice_button = QPushButton("SPICE (.cir)…")
+        spice_button.clicked.connect(lambda: self.export_spice())
+        row.addWidget(spice_button)
         layout.addLayout(row)
         self.avr_status = QLabel()
         self.avr_status.setWordWrap(True)
@@ -183,6 +188,10 @@ class SimulationDialog(QDialog):
         self.bode_plot = BodePlot()
         ac_layout.addWidget(self.bode_plot, 1)
         self.tabs.addTab(ac_tab, "AC / Bode")
+        self.sweep_tab = SweepTab(self)
+        self.tabs.addTab(self.sweep_tab, "Parametre Tarama")
+        self.serial_tab = SerialMonitorTab(self)
+        self.tabs.addTab(self.serial_tab, "Seri Monitör (UART)")
         simulation_help = QLabel(
             "Diyot ve transistör akımları yaklaşık hesaplanır. 74HC00, 74HC14 ve 74HC595 girişleri ile "
             "sayısal ekranlar besleme gerilimine göre örneklenir. Darbe kaynağı BIT, I2C ve TM1637 desenleri üretir."
@@ -224,6 +233,8 @@ class SimulationDialog(QDialog):
             if part.kind in DISPLAY_TEST_MODULES and self.variant not in part.options.exclusions
         ]
         self.populate_displays()
+        self.sweep_tab.refresh_options()
+        self.serial_tab.refresh_logs()
 
     def populate_displays(self):
         self.screen_picker.blockSignals(True)
@@ -340,6 +351,8 @@ class SimulationDialog(QDialog):
             item.setCheckState(Qt.CheckState.Checked if idx == 0 else Qt.CheckState.Unchecked)
         self.trace_list.blockSignals(False)
         self.populate_displays()
+        self.sweep_tab.refresh_options()
+        self.serial_tab.refresh_logs()
         if self.displays:
             self.tabs.setCurrentWidget(self.screens)
         if not self.traces:
@@ -382,6 +395,19 @@ class SimulationDialog(QDialog):
             writer.writerow(["time_ms", *[f"{t.name} ({t.unit})" for t in self.traces]])
             for idx, time in enumerate(self.times):
                 writer.writerow([f"{time * 1000:.6g}", *[f"{t.samples[idx]:.8g}" for t in self.traces]])
+        return True
+
+    def export_spice(self, filename=None):
+        try:
+            text = export_spice_netlist(self.selected_network(), variant=self.variant, tran_stop=f"{self.duration.value():g}m")
+        except ValueError as error:
+            QMessageBox.warning(self, "SPICE dışa aktarılamadı", str(error))
+            return False
+        if filename is None:
+            filename, _ = QFileDialog.getSaveFileName(self, "SPICE netlist kaydet", "devre.cir", "SPICE Netlist (*.cir *.sp)")
+        if not filename:
+            return False
+        Path(filename).write_text(text, encoding="utf-8")
         return True
 
     def run_ac(self):

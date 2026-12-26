@@ -1,10 +1,11 @@
 from PySide6.QtCore import QEvent, QMimeData, Qt
 from PySide6.QtGui import QDrag, QPainter
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QTreeWidget, QVBoxLayout,
+    QCheckBox, QDialog, QDialogButtonBox, QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QPushButton, QTreeWidget, QVBoxLayout,
 )
 
+from .favorites import load_favorites, toggle_favorite
 from .graphics import PAPER, ComponentItem
 from .model import Component
 
@@ -29,16 +30,26 @@ class QuickAddDialog(QDialog):
         super().__init__(parent)
         self.symbols = symbols
         self.selected_kind = ""
+        self.data_folder = getattr(parent, "data_folder", None)
+        self.favorites = load_favorites(self.data_folder)
         self.setWindowTitle("Hızlı bileşen ekle")
         self.resize(620, 420)
 
         root = QVBoxLayout(self)
+        top = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Bileşen adı, değer veya anahtar kelime yazın…")
         self.search.setAccessibleName("Hızlı bileşen ara")
-        self.search.textChanged.connect(self._populate)
+        self.search.textChanged.connect(lambda _t: self._populate())
         self.search.installEventFilter(self)
-        root.addWidget(self.search)
+        self.fav_only = QCheckBox("Yalnızca favoriler")
+        self.fav_only.toggled.connect(lambda _c: self._populate())
+        self.fav_btn = QPushButton("★ Favori")
+        self.fav_btn.clicked.connect(self._toggle_current_favorite)
+        top.addWidget(self.search, 1)
+        top.addWidget(self.fav_only)
+        top.addWidget(self.fav_btn)
+        root.addLayout(top)
 
         body = QHBoxLayout()
         self.listing = QListWidget()
@@ -66,8 +77,20 @@ class QuickAddDialog(QDialog):
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
 
-        self._populate("")
+        self._populate()
         self.search.setFocus()
+
+    def _toggle_current_favorite(self):
+        current = self.listing.currentItem()
+        if current is None:
+            return
+        kind = current.data(Qt.ItemDataRole.UserRole)
+        self.favorites = toggle_favorite(self.data_folder, kind)
+        self._populate()
+        for idx in range(self.listing.count()):
+            if self.listing.item(idx).data(Qt.ItemDataRole.UserRole) == kind:
+                self.listing.setCurrentRow(idx)
+                break
 
     def eventFilter(self, watched, event):
         if watched is self.search and event.type() == QEvent.Type.KeyPress:
@@ -81,13 +104,21 @@ class QuickAddDialog(QDialog):
                 return True
         return super().eventFilter(watched, event)
 
-    def _populate(self, text: str):
+    def _populate(self, text: str | None = None):
+        if text is None:
+            text = self.search.text()
         query = text.casefold().replace("\u0307", "").strip()
+        only_favs = self.fav_only.isChecked()
+        fav_set = set(self.favorites)
         self.listing.clear()
-        for key, symbol in self.symbols.items():
+        ordered = sorted(self.symbols.items(), key=lambda kv: (kv[0] not in fav_set, kv[1].name))
+        for key, symbol in ordered:
+            if only_favs and key not in fav_set:
+                continue
             haystack = f"{symbol.name} {symbol.value} {key} {symbol.group}".casefold().replace("\u0307", "")
             if query in haystack:
-                item = QListWidgetItem(f"{symbol.name}  ({symbol.group})")
+                prefix = "★ " if key in fav_set else ""
+                item = QListWidgetItem(f"{prefix}{symbol.name}  ({symbol.group})")
                 item.setData(Qt.ItemDataRole.UserRole, key)
                 self.listing.addItem(item)
         if self.listing.count():

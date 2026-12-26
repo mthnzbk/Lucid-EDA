@@ -15,7 +15,7 @@ Bu bölüm, uygulamayı Nuitka ile tek klasöre derlemeyi ve Inno Setup ile `.de
 .venv\Scripts\python.exe build_nuitka.py --dry-run
 ```
 
-Ardından `--standalone` çıktısını (`dist\main.dist\DevreAtolyesi.exe`) oluşturun:
+Ardından `--standalone` çıktısını (`dist\main.dist\Lucid EDA.exe`) oluşturun:
 
 ```powershell
 .venv\Scripts\python.exe build_nuitka.py

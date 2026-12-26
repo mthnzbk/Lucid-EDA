@@ -13,6 +13,18 @@ from .pcb.model import board_bytes
 from .schematic.network import build_network
 
 class WindowPcbMixin:
+    def build_pcb_menu(self, pcb_menu):
+        pcb_menu.addAction("PCB kılıfı ve pad eşlemesi…", self.assign_footprint)
+        pcb_menu.addAction("Kılıf kütüphanesi ve KiCad içe aktarma…", self.edit_footprint_library)
+        pcb_menu.addAction("Şemadan güncelle", self.sync_pcb)
+        pcb_menu.addAction("Seçili parçayı 3B görünümde aç", self.focus_selected_3d)
+        pcb_menu.addAction("Kart sınırı, bakır ve üretim ayarları…", self.edit_board_settings)
+        pcb_menu.addAction("Diferansiyel çift uzunluğunu eşle…", self.tune_differential_pair)
+        pcb_menu.addAction("Pad-yol gözyaşı (Teardrop) ekle", self.apply_pcb_teardrops)
+        pcb_menu.addAction("Üretim ZIP’i dışa aktar…", self.export_pcb)
+        pcb_menu.addAction("Panelize ve Üretici Paketi (JLCPCB / PCBWay)…", self.export_manufacturer_pack)
+        pcb_menu.addAction("Gerber ve delik önizlemesi…", self.open_cam_viewer)
+
     def switch_design_tab(self, index):
         self.undo_group.setActiveStack(self.scene.history if index == 0 else self.pcb.history if index == 1 else None)
         self.refresh_counts()
@@ -244,4 +256,50 @@ class WindowPcbMixin:
             QMessageBox.warning(self, "Üretim çıktısı alınamadı", str(error))
             return
         self.statusBar().showMessage(f"Üretim arşivi kaydedildi · {path.name}", 5000)
+
+    def apply_pcb_teardrops(self):
+        from .pcb.pcb_pro_ops import apply_teardrops
+
+        if self.pcb_error:
+            QMessageBox.warning(self, "PCB bölümü açılamadı", self.pcb_error)
+            return
+        updated, added = apply_teardrops(self.pcb.board)
+        self.tabs.setCurrentWidget(self.pcb)
+        if added and self.pcb.commit(updated, "Pad-yol gözyaşı (Teardrop) ekle"):
+            self.pcb.hint(f"{added} pad-yol birleşimine teardrop eklendi.")
+        else:
+            self.pcb.hint("Eklenecek yeni teardrop bulunamadı.")
+
+    def export_manufacturer_pack(self):
+        from .pcb.panel_dialog import ManufacturerPackDialog
+        from .pcb.panelize import write_manufacturer_pack
+
+        try:
+            network = self.pcb_network()
+            if self.updated_board(network) != self.pcb.board:
+                raise ValueError("Şema veya kılıf eşlemesi değişmiş. Önce PCB’yi şemadan güncelleyin.")
+        except ValueError as error:
+            QMessageBox.warning(self, "Üretici paketi oluşturulamadı", str(error))
+            return
+        dlg = ManufacturerPackDialog(self, self.pcb.board)
+        if not dlg.exec():
+            return
+        vendor = dlg.vendor.currentData()
+        suggested = str(self.path.with_name(f"{self.path.stem}-{vendor}.zip")) if self.path else f"baski-devre-{vendor}.zip"
+        name, _ = QFileDialog.getSaveFileName(self, "Üretici Paketi ZIP kaydet", suggested, "Üretim arşivi (*.zip)")
+        if not name:
+            return
+        path = Path(name)
+        if path.suffix.lower() != ".zip":
+            path = path.with_suffix(".zip")
+        try:
+            info = write_manufacturer_pack(
+                path, self.pcb.board, network=network, variant=self.project.active_variant,
+                vendor=vendor, cols=dlg.cols.value(), rows=dlg.rows.value(),
+                spacing=dlg.spacing.value(), method=dlg.method.currentData(),
+            )
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Üretici paketi oluşturulamadı", str(error))
+            return
+        self.statusBar().showMessage(f"{vendor.upper()} paketi kaydedildi ({info['cols']}×{info['rows']} panel, {info['files']} dosya).", 6000)
 

@@ -149,3 +149,19 @@ def export(kind, path, scenes, current, project=None, title=""):
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+SUPPLIER_BOM_COLUMNS = ("Comment", "Designator", "Package / Footprint", "Quantity", "Tolerance", "MPN / LCSC", "DigiKey / Mouser")
+
+
+def write_supplier_bom_csv(path: Path, pages, *, variant: str = "", footprints=None):
+    """Export grouped supplier-ready BOM CSV with MPN / LCSC / DigiKey / Mouser columns."""
+    rows = bom_rows(pages, variant)
+    fp_map = footprints or {}
+    with path.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(SUPPLIER_BOM_COLUMNS)
+        for name, value, tolerance, part_number, qty, refs, _alts in rows:
+            first_ref = refs.split(",")[0].strip()
+            fp_name = fp_map.get(first_ref, name)
+            writer.writerow([value or name, refs, fp_name, qty, tolerance, part_number, part_number])

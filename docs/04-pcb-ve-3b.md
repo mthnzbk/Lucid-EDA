@@ -21,12 +21,15 @@ Devre Atölyesi PCB editörü yalnızca **2 bakır katmanını** destekler: **Ü
 - **Yol (`Y`):** Etkin katmanda (`F.Cu` / `B.Cu`) 45° veya 90° köşeli bakır yol çizin. Çizim sırasında **`V`** tuşuyla via koyup diğer bakır katmana geçin.
 - **Ölçü Cetveli (`M`):** Kart üzerinde iki noktaya tıklayarak uzaklığı (`mm`) ve `ΔX / ΔY` bileşenlerini ölçün; sağ tık ölçümü temizler.
 - **Otomatik yol:** Açık bağlantıları öncelik sırasına (**Yol öncelikleri…**) göre 2 katmanda otomatik yönlendirir; otomatik viaları padlerin ve sıkışık bileşen gövdelerinin dışına yerleştirir ve engellenen netler için otomatik yolları geçici söküp yeniden dener (rip-up/retry). **Seçili netleri yeniden döşe…** ile yalnızca istediğiniz netleri yenileyebilirsiniz.
+- **Canlı DRC Uyarısı ve Pad-Yol Gözyaşı (Teardrop):** Bileşen sürüklerken oluşan çakışma ve açıklık ihlalleri kırmızı kesikli halkalarla anlık gösterilir. Sağ paneldeki veya **Baskı Devre → Pad-yol gözyaşı (Teardrop) ekle** düğmesiyle pad-yol birleşimlerine mekanik/bakır takviyesi ekleyin.
+- **Çok Dalgalı Uzunluk Eşitleme (Meander):** **Baskı Devre → Diferansiyel çift uzunluğunu eşle…** aracı dar segmentlerde otomatik olarak 1, 2 veya 3 dalgalı yılan (serpentine) kıvrımlar üreterek uzunluk toleransını dengeler.
 - **Kart sınırı, bakır ve üretim ayarları…:** Özel kart çokgeni, kaplamasız montaj delikleri, termal bağlantılı bakır dolgular (`F.Cu`/`B.Cu`), baskı yazıları, net kuralları (`SPI_*`), diferansiyel çiftler, yasak bölgeler ve üretici sınırlarını düzenleyin.
 - **Kart kontrolü (DRC) ve Filtre:** Kısa devre, açıklık ihlali, kopuk net, kart dışı taşma ve delik/halka ihlallerini listeler; açılır listeden kural türüne göre süzebilirsiniz.
 
 ## 3. Üretim Çıktısı (Gerber / Excellon) ve 3B Görünüm
 
 - **Baskı Devre → Üretim ZIP’i dışa aktar…** ile 2 katmanlı Gerber (`ust-bakir.gtl`, `alt-bakir.gbl`, maske, pasta, baskı, kart sınırı), Excellon delik (`.drl`), BOM ve dizgi CSV dosyalarını üretin; **Gerber ve delik önizlemesi…** ile kontrol edin.
+- **Panelize ve Üretici Paketi (JLCPCB / PCBWay):** **Baskı Devre → Panelize ve Üretici Paketi (JLCPCB / PCBWay)…** penceresinden kartınızı `NxM` panelleyip (**V-Cut** veya **Mouse-Bites**), tek tıkla 2 katmanlı Gerber + `{üretici}-bom.csv` + `{üretici}-cpl.csv` (Pick & Place) ZIP arşivi oluşturun.
 - **3B Görünüm** sekmesinde **Üst / Alt / Perspektif** açılarından kartı inceleyin; **Maske** seçicisinden kartın lehim maskesi rengini (**Yeşil / Siyah / Mavi / Kırmızı / Beyaz**) değiştirin. Eksenel direnç renk şeritleri, diyot katot halkaları, radyal/seramik kondansatörler, bobinler, TO-220/247 soğutucu kanatları, röle, potansiyometre mili, trimpot vidası, metal kristal, buzzer, CR2032 pil, cam sigorta, vidalı klemens, 7-segment/OLED/LCD ekranlar ve geliştirme kartları 3B olarak modellenir. İsterseniz **PNG kaydet…** ile 3B görüntüyü dışa aktarın, parçalara **STL / OBJ / glTF / GLB** (veya opsiyonel STEP) 3B modeller atayıp **Montaj kontrolü** ile vida/standoff çakışmalarını denetleyin.
 
 > **Sonraki adım:** [05 — Paketleme ve Windows Kurulumu](05-paketleme-ve-kurulum.md)

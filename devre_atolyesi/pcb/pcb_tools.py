@@ -142,6 +142,10 @@ class PcbPartToolsPanel(QWidget):
         self.gnd_pour_btn.clicked.connect(self.editor.toggle_quick_gnd_pour)
         layout.addWidget(self.gnd_pour_btn)
 
+        self.teardrop_btn = QPushButton("Pad-yol gözyaşı (Teardrop) ekle")
+        self.teardrop_btn.clicked.connect(self._apply_teardrops)
+        layout.addWidget(self.teardrop_btn)
+
         silk_row = QHBoxLayout()
         text_btn = QPushButton("Yazı [T]")
         text_btn.clicked.connect(self.editor.add_silk_text)
@@ -212,3 +216,12 @@ class PcbPartToolsPanel(QWidget):
         if current_idx >= 0:
             self.footprint_combo.setCurrentIndex(current_idx)
         self.footprint_combo.blockSignals(False)
+
+    def _apply_teardrops(self):
+        from .pcb.pcb_pro_ops import apply_teardrops
+
+        updated, added = apply_teardrops(self.editor.board)
+        if added and self.editor.commit(updated, "Pad-yol gözyaşı (Teardrop) ekle"):
+            self.editor.hint(f"{added} pad-yol birleşimine teardrop eklendi.")
+        else:
+            self.editor.hint("Eklenecek yeni teardrop bulunamadı.")

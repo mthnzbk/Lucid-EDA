@@ -70,11 +70,18 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
             if flash is None and part.ref in bundled_avr:
                 flash = read_hex(bundled_avr[part.ref])
             if flash is not None or part.ref in scripts:
-                program = compile_firmware(part.ref, scripts[part.ref]) if flash is None else None
-                ground = next((Endpoint(part.ref, key) for key in ("GND_POWER_1", "GND_POWER_2", "GND_DIGITAL")
-                               if Endpoint(part.ref, key) in wired), None)
+                symbol = sheet.symbol(part.kind)
+                program = compile_firmware(part.ref, scripts[part.ref], symbol=symbol) if flash is None else None
+                ground_keys = ("GND_POWER_1", "GND_POWER_2", "GND_DIGITAL", "GND", "GND1", "VSS", "VSS1", "EP/GND")
+                ground = next((Endpoint(part.ref, key) for key in ground_keys if Endpoint(part.ref, key) in wired), None)
                 if ground is None:
-                    raise ValueError(f"{part.ref} yazılımı için Uno GND pinini bağlayın.")
+                    ground = next(
+                        (Endpoint(part.ref, p.key) for p in symbol.pins
+                         if Endpoint(part.ref, p.key) in wired and ("GND" in p.label.upper() or "VSS" in p.label.upper())),
+                        None,
+                    )
+                if ground is None:
+                    raise ValueError(f"{part.ref} yazılımı için GND/VSS pinini bağlayın.")
                 read_pins = {action.when[0] for action in program.actions if action.when is not None} if program else set()
                 ports = {}
                 for pin in program.pins if program else AVR_PINS:

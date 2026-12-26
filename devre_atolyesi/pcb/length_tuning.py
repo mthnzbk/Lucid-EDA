@@ -9,18 +9,27 @@ from .model import check_board, net_track_lengths, pad_islands, ratsnest
 def _offsets(start, end, extra, width):
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = hypot(dx, dy)
-    height = extra / (2 * (sqrt(2) - 1))
     margin = max(width, .2)
-    span = 2 * height + margin
-    if span + 2 * margin >= length:
-        return
     ux, uy = dx / length, dy / length
-    for fraction in (.5, .32, .68):
-        left = margin + (length - span - 2 * margin) * fraction
-        for side in (1, -1):
-            yield tuple((start[0] + along * ux - side * away * uy, start[1] + along * uy + side * away * ux)
-                        for along, away in ((left, 0.), (left + height, height),
-                                            (left + height + margin, height), (left + span, 0.)))
+    for waves in (1, 2, 3):
+        height = extra / (2 * waves * (sqrt(2) - 1))
+        wave_span = 2 * height + margin
+        total_span = waves * wave_span + (waves - 1) * margin
+        if total_span + 2 * margin >= length:
+            continue
+        for fraction in (.5, .32, .68):
+            left = margin + (length - total_span - 2 * margin) * fraction
+            for side in (1, -1):
+                pts = []
+                cur = left
+                for w in range(waves):
+                    s = side if w % 2 == 0 else -side
+                    pts.extend((
+                        (cur, 0.), (cur + height, s * height),
+                        (cur + height + margin, s * height), (cur + wave_span, 0.),
+                    ))
+                    cur += wave_span + margin
+                yield tuple((start[0] + along * ux - away * uy, start[1] + along * uy + away * ux) for along, away in pts)
 
 
 def tune_pair(board, pair, seconds=3.):

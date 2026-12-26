@@ -45,12 +45,12 @@ def build_command(*, onefile: bool, output_dir: Path, assume_yes: bool) -> list[
         f"--windows-icon-from-ico={APP_ICON}",
         f"--include-data-dir={ASSETS_DIR}=devre_atolyesi/assets",
         f"--output-dir={output_dir}",
-        "--output-filename=DevreAtolyesi.exe",
-        "--company-name=Devre Atolyesi",
-        "--product-name=Devre Atolyesi",
+        "--output-filename=Lucid EDA.exe",
+        "--company-name=Lucid EDA",
+        "--product-name=Lucid EDA",
         "--file-version=0.1.0.0",
         "--product-version=0.1.0.0",
-        "--file-description=Devre Atolyesi - Sema, Simulasyon ve 2 Katmanli PCB Editoru",
+        "--file-description=Lucid EDA - Sema, Simulasyon ve 2 Katmanli PCB Editoru",
     ]
     for module in EXCLUDED_QT_MODULES:
         cmd.append(f"--nofollow-import-to={module}")

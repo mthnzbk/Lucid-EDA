@@ -18,7 +18,8 @@ INLINE = re.compile(r"(\d+)([pnuµμmkKMG])(\d+)")
 
 
 def number(value, units=""):
-    text = value.strip().replace(" ", "").replace(",", ".")
+    cleaned = re.sub(r"\s+\d+(?:[.,/]\d+)*\s*m?[Ww]\b", "", value.strip())
+    text = cleaned.replace(" ", "").replace(",", ".")
     for unit in units:
         if text.endswith(unit):
             text = text[:-len(unit)]

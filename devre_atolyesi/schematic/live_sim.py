@@ -10,6 +10,7 @@ from .graphics import ComponentItem, WireItem
 from .model import Endpoint
 from .network import build_network, readable_path
 from .sim_extra import POT_KINDS, pot_ratio
+from .sim_power import evaluate_component_power
 from .simulation import simulate
 
 
@@ -23,6 +24,8 @@ class LiveSimFrame:
     switch_states: dict[str, bool]
     meter_readings: dict[str, str] = None
     pot_pcts: dict[str, int] = None
+    power_mw: dict[str, float] = None
+    alerts: dict[str, str] = None
 
 
 class LiveSimController(QObject):
@@ -122,6 +125,12 @@ class LiveSimController(QObject):
             ref: next((s for k, s in i_traces.items() if k.startswith(f"{readable_path(active_path)} · {ref} · ")), None)
             for ref, kind in meter_refs.items() if kind == "ammeter"
         }
+        power_mw, alerts = evaluate_component_power(network, active_path, traces)
+        alert_badges = []
+        for ref, msg in alerts.items():
+            if ref in net_sheet.components:
+                ax, ay = net_sheet.components[ref].position
+                alert_badges.append((ax, ay - 26, f"🔥 {msg}"))
 
         frames = []
         for step_idx, t_s in enumerate(times):
@@ -131,7 +140,7 @@ class LiveSimController(QObject):
                 if t_name:
                     wire_v[wire] = v_traces[t_name][step_idx]
             led_c = {ref: abs(samples[step_idx]) for ref, samples in led_trace.items()}
-            badges = [(x, y, f"{v_traces[n][step_idx]:.2f} V") for x, y, n in net_badge_coords]
+            badges = [(x, y, f"{v_traces[n][step_idx]:.2f} V") for x, y, n in net_badge_coords] + alert_badges
             disp_lit = {ref: f[step_idx] for ref, f in disp_map.items() if step_idx < len(f)}
             meters = {}
             for ref, kind in meter_refs.items():
@@ -150,7 +159,7 @@ class LiveSimController(QObject):
                     else:
                         v = v_traces[endpoint_trace[ep]][step_idx]
                         meters[ref] = "1" if v >= 2.2 else "0" if v <= 0.8 else "?"
-            frames.append(LiveSimFrame(t_s, wire_v, led_c, badges, disp_lit, dict(switch_states), meters, dict(pot_pcts)))
+            frames.append(LiveSimFrame(t_s, wire_v, led_c, badges, disp_lit, dict(switch_states), meters, dict(pot_pcts), power_mw, alerts))
         self.frames = frames
         self.cursor = -1
         self._emit_scope_traces()
@@ -197,7 +206,11 @@ class LiveSimController(QObject):
         self.cursor = (self.cursor + 1) % len(self.frames)
         frame = self.frames[self.cursor]
         self.frame_ready.emit(frame)
-        self.status_changed.emit(f"Canlı simülasyon · t = {frame.time_s * 1000:.2f} ms")
+        msg = f"Canlı simülasyon · t = {frame.time_s * 1000:.2f} ms"
+        if frame.alerts:
+            first_alert = next(iter(frame.alerts.values()))
+            msg += f"  |  🔥 Aşırı yük: {first_alert}"
+        self.status_changed.emit(msg)
         return frame
 
     def stop(self):
