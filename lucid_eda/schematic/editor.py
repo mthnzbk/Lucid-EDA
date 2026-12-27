@@ -14,6 +14,7 @@ from .model import (
 )
 from .live_sim import apply_live_frame_to_scene, clear_live_sim_on_scene, handle_live_scene_click
 from .scene_routing import RouteDrag, SceneRoutingMixin, SchematicEdit, path_through
+from .sim_overlay import draw_sim_badges
 from .view import SchematicView
 from .wire_assist import (
     adjust_attached_wires, auto_connect_touching_pins, build_wire_path_with_bridges,
@@ -476,18 +477,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
     def drawForeground(self, painter, rect):
         if not self.op_badges:
             return
-        painter.save()
-        font = QFont("Segoe UI", 7)
-        font.setBold(True)
-        painter.setFont(font)
-        for x, y, text in self.op_badges:
-            box = QRectF(x - 24, y - 22, 48, 15)
-            painter.setPen(QPen(QColor("#0d7398"), 1.0))
-            painter.setBrush(QColor("#f4fbfd"))
-            painter.drawRoundedRect(box, 3, 3)
-            painter.setPen(QColor("#0b4c66"))
-            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
-        painter.restore()
+        draw_sim_badges(painter, self.op_badges)
 
     def apply_live_frame(self, frame):
         apply_live_frame_to_scene(self, frame)

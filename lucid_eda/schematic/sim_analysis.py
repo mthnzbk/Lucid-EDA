@@ -6,30 +6,26 @@ from .model import SCHEMATIC_MARKERS, Endpoint
 from .network import readable_path
 from .sim_extra import OPAMP_PINS, POT_KINDS, pot_ratio
 from .sim_models import CAPACITORS, VOLTAGE_SOURCES, collect_power_rails, number, parameters
+from .sim_overlay import SimBadge, build_endpoint_trace_map, collect_alert_badges, collect_component_overlay
+from .sim_power import evaluate_component_power
 from .simulation import simulate
 
 
 def dc_operating_point(network, variant=""):
     _, traces, _ = simulate(network, 1e-6, 1, variant)
-    voltages = {t.name: t.samples[-1] for t in traces if t.unit == "V"}
+    v_traces = {t.name: t.samples for t in traces if t.unit == "V"}
+    i_traces = {t.name: t.samples for t in traces if t.unit == "A"}
+    voltages = {name: samples[-1] for name, samples in v_traces.items()}
     badges = {path: [] for path in network.pages}
-    for group in network.nets:
-        name = named_net(network, group)
-        if not name:
-            path0, pin0 = min((p, ep) for p, ep in group if ep.pin)
-            name = f"{readable_path(path0)} · {pin0.ref}.{pin0.pin}"
-        if name not in voltages:
-            continue
-        label = f"{voltages[name]:.2f} V"
-        seen_paths = set()
-        for path, ep in group:
-            if path in seen_paths or not ep.pin or path not in network.pages:
-                continue
-            sheet = network.pages[path]
-            if ep.ref in sheet.components:
-                x, y = sheet.position_of(ep)
-                badges[path].append((x, y, label))
-                seen_paths.add(path)
+    for path, sheet in network.pages.items():
+        endpoint_trace, net_coords = build_endpoint_trace_map(network, path, v_traces)
+        node_badges = [SimBadge(x, y - 14.5, f"{v_traces[n][-1]:.2f} V", kind="node") for x, y, n in net_coords]
+        _, alerts = evaluate_component_power(network, path, traces)
+        comp_badges, _, _ = collect_component_overlay(
+            sheet, path, endpoint_trace, v_traces, i_traces, -1, variant=variant, alerts=alerts,
+        )
+        alert_badges = collect_alert_badges(sheet, alerts)
+        badges[path] = node_badges + comp_badges + alert_badges
     return voltages, badges
 
 

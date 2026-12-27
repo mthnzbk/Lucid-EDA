@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
 from lucid_eda.pcb.editor import PcbEditor
@@ -17,11 +17,15 @@ from lucid_eda.pcb.silk_import import import_silk_graphic
 from lucid_eda.preview3d.canvas import SOLDER_MASKS
 from lucid_eda.preview3d.view import BoardPreview
 from lucid_eda.project import PRIMARY_SHEET, Project
-from lucid_eda.schematic.live_sim import LiveSimController
+from lucid_eda.schematic.demo import rc_example, relay_example
+from lucid_eda.schematic.editor import SchematicScene
+from lucid_eda.schematic.examples_extra import live_pot_meter_example, opamp_example, power_supply_example
+from lucid_eda.schematic.live_sim import LiveSimController, apply_live_frame_to_scene, clear_live_sim_on_scene
 from lucid_eda.schematic.model import Endpoint, Schematic, Wire
 from lucid_eda.schematic.network import build_network
 from lucid_eda.schematic.sim_analysis import dc_operating_point
 from lucid_eda.schematic.sim_models import parse_power_rail_voltage
+from lucid_eda.schematic.sim_overlay import SimBadge, draw_sim_badges
 from lucid_eda.schematic.simulation import simulate
 from lucid_eda.window import MainWindow
 
@@ -209,6 +213,100 @@ class PowerRailSimulationTests(unittest.TestCase):
         bad.connect_route(Endpoint(r.ref, "2"), Endpoint(g.ref, "1"), ())
         with self.assertRaises(ValueError):
             simulate(build_network(Project(bad).pages(), {}), 0.005, 5)
+
+
+class ComponentOverlayBadgesTests(unittest.TestCase):
+    def test_parallel_resistors_led_overlay_alerts_and_tooltip_restore(self):
+        _app()
+        sheet = Schematic()
+        vcc = _place(sheet, "vcc", (0, -80), "5V")
+        r1 = _place(sheet, "resistor", (160, 0), "220 Ω")
+        r2 = _place(sheet, "resistor", (160, 96), "100 Ω")
+        d1 = _place(sheet, "led", (368, 0), "Kırmızı LED")
+        gnd = _place(sheet, "ground", (512, 96))
+        for (ra, pa), (rb, pb) in (
+            ((vcc.ref, "1"), (r1.ref, "1")),
+            ((vcc.ref, "1"), (r2.ref, "1")),
+            ((r1.ref, "2"), (d1.ref, "1")),
+            ((r2.ref, "2"), (d1.ref, "1")),
+            ((d1.ref, "2"), (gnd.ref, "1")),
+        ):
+            sheet.connect(Wire(Endpoint(ra, pa), Endpoint(rb, pb)))
+
+        ctrl = LiveSimController()
+        ctrl.set_source(lambda: ({PRIMARY_SHEET: sheet}, {}, PRIMARY_SHEET, ""))
+        ctrl.compile_frames()
+        frame = ctrl.frames[-1]
+
+        self.assertIn("2.87 V", frame.component_readings[r1.ref])
+        self.assertIn("13.0 mA", frame.component_readings[r1.ref])
+        self.assertIn("2.87 V", frame.component_readings[r2.ref])
+        self.assertIn("28.7 mA", frame.component_readings[r2.ref])
+        self.assertIn("2.13 V", frame.component_readings[d1.ref])
+        self.assertIn("41.7 mA", frame.component_readings[d1.ref])
+
+        d1_alert = next(b for b in frame.node_badges if b.kind == "alert" and d1.ref in b.text)
+        d1_comp = next(b for b in frame.node_badges if b.kind == "component" and "41.7 mA" in b.text)
+        self.assertEqual(d1_alert.text, "🔥 D1: 41.7 mA (>25 mA)")
+        self.assertLess(d1_alert.y, d1.position[1] - 38)
+        self.assertGreater(d1_comp.y, d1.position[1] + 40)
+        self.assertIn("mW", frame.component_tooltips[r1.ref])
+
+        scene = SchematicScene()
+        scene.draw_schematic(sheet)
+        r1_item = scene.parts[r1.ref]
+        orig_tip = r1_item.toolTip()
+        apply_live_frame_to_scene(scene, frame)
+        self.assertIn("Gerilim düşümü:", r1_item.toolTip())
+        clear_live_sim_on_scene(scene)
+        self.assertEqual(r1_item.toolTip(), orig_tip)
+
+    def test_rc_transient_diverse_components_dc_op_and_render(self):
+        _app()
+        rc = rc_example()
+        ctrl = LiveSimController()
+        ctrl.set_source(lambda: ({PRIMARY_SHEET: rc}, {}, PRIMARY_SHEET, ""))
+        ctrl.compile_frames()
+        f_start = ctrl.frames[0]
+        f_charge = next(f for f in ctrl.frames if f.time_s >= 0.0015)
+        for ref in ("V1", "R1", "C1"):
+            self.assertIn(ref, f_charge.component_readings)
+        self.assertNotEqual(f_start.component_readings["C1"], f_charge.component_readings["C1"])
+
+        for fn, expected in (
+            (relay_example, ("L1", "D1", "Q1")),
+            (live_pot_meter_example, ("RV1", "R1", "D1")),
+            (opamp_example, ("U1", "R1")),
+            (power_supply_example, ("U1", "U2")),
+        ):
+            sh = fn()
+            c2 = LiveSimController()
+            c2.set_source(lambda s=sh: ({PRIMARY_SHEET: s}, {}, PRIMARY_SHEET, ""))
+            c2.compile_frames()
+            fr = c2.frames[-1]
+            for ref in expected:
+                self.assertIn(ref, fr.component_readings)
+            for ref, comp in sh.components.items():
+                if comp.kind in {"voltmeter", "ammeter", "logic_probe"}:
+                    self.assertNotIn(ref, fr.component_readings)
+
+        net = build_network(Project(rc).pages(), {})
+        _, badges = dc_operating_point(net)
+        all_badges = [b for lst in badges.values() for b in lst]
+        self.assertTrue(any(b.kind == "node" for b in all_badges))
+        self.assertTrue(any(b.kind == "component" for b in all_badges))
+
+        img = QImage(320, 180, QImage.Format.Format_ARGB32)
+        painter = QPainter(img)
+        try:
+            draw_sim_badges(painter, [
+                SimBadge(80, 40, "5.00 V", "node"),
+                SimBadge(160, 80, "2.87 V · 13.0 mA", "component"),
+                SimBadge(160, 20, "🔥 D1: 41.7 mA (>25 mA)", "alert"),
+                (240, 120, "3.30 V"),
+            ])
+        finally:
+            painter.end()
 
 
 if __name__ == "__main__":

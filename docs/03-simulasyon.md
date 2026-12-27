@@ -5,11 +5,12 @@
 ## 0. Canlı Şema Simülasyonu (Proteus Tarzı)
 
 - **▶ Oynat / ⏸ Duraklat / ⏭ Adım / ⏹ Durdur:** Şema araç çubuğundan simülasyonu başlattığınızda kablolar canlı gerilim seviyesine göre renklendirilir (**kırmızı** ≥ 2,2 V, **mavi** ≤ 0,4 V, **turuncu** ara gerilim, **mor** negatif gerilim), LED'ler akım geçtiğinde parlar ve düğümlerde anlık gerilim etiketleri gösterilir.
+- **Bileşen Üzeri Anlık Ölçüm Etiketleri ve İpuçları:** Canlı simülasyonda direnç, kondansatör, bobin, LED, diyot, transistör (BJT/MOSFET), kaynak, potansiyometre, regülatör, op-amp ve röle gibi tüm bağlı elemanların gerilim düşümü ve akım değerleri doğrudan elemanın yanında yeşil rozet olarak gösterilir (`V · mA/µA/A`). Fareyle elemanın üzerine gelindiğinde gerilim, akım ve güç (`mW`/`W`) ayrıntıları ipucu (tooltip) olarak görünür.
 - **Canlı Anahtar ve Buton Kontrolü:** Simülasyon çalışırken şemadaki anahtarlara veya butonlara tıklayarak (`ON`/`OFF`) devrenin tepkisini anlık izleyebilirsiniz.
 - **Canlı Potansiyometre Sürgüsü:** Çalışma sırasında potansiyometre/trimpot sembolüne **sol tıklayarak** sürgü yüzdesini `+10%`, **sağ tık** veya **Shift + sol tık** ile `-10%` değiştirebilirsiniz.
 - **Sanal Ölçüm Aletleri (`Ölçüm ve problar`):** Şemaya doğrudan **Voltmetre (`VM`)**, **Ampermetre (`AM`)** ve **Mantık Probu (`LP`: `1`/`0`/`?`)** bağlayabilirsiniz; bu öğeler PCB aktarımında otomatik olarak atlanır.
 - **Canlı Mini Osiloskop (`📈 Prob`):** Araç çubuğundan **📈 Prob** penceresini açıp canlı simülasyon sırasında herhangi bir kabloya tıklayarak o telin dalga şeklini anlık izleyebilirsiniz.
-- **Aşırı Yük / Yanma Uyarısı ve Güç Hesabı:** Canlı simülasyon sırasında dirençlerin güç harcaması (`mW`, varsayılan `250 mW` veya değer içindeki `1/4W`, `0.5W`, `1W`), LED akımı (`>25 mA`), diyot ve transistör yükleri denetlenir; sınırı aşan bileşenlerde şema üzerinde `🔥` uyarısı gösterilir.
+- **Aşırı Yük / Yanma Uyarısı ve Güç Hesabı:** Canlı simülasyon sırasında dirençlerin güç harcaması (`mW`, varsayılan `250 mW` veya değer içindeki `1/4W`, `0.5W`, `1W`), LED akımı (`>25 mA`), diyot ve transistör yükleri denetlenir; sınırı aşan bileşenlerin üstünde tam metinli kırmızı `🔥` uyarı rozeti gösterilir.
 
 ## 1. Analog Bileşen Değer Biçimleri
 
@@ -27,7 +28,7 @@
 
 ## 2. DC Çalışma Noktası ve AC / Bode Analizi
 
-- **DC Çalışma Noktası Etiketleri:** **Şema → DC çalışma noktası etiketleri** seçeneğini açtığınızda her bağlı ağın DC gerilimi (`V`) doğrudan şema üzerinde etiket olarak gösterilir.
+- **DC Çalışma Noktası Etiketleri:** **Şema → DC çalışma noktası etiketleri** seçeneğini açtığınızda her bağlı ağın DC gerilimi (`V`) ile birlikte bileşenlerin DC gerilim düşümü ve akım değerleri de doğrudan şema üzerinde etiket olarak gösterilir.
 - **AC / Bode Analizi:** Simülasyon penceresindeki **AC / Bode** sekmesinden başlangıç/bitiş frekansı (`Hz`) belirleyip **AC Çalıştır** düğmesine basarak logaritmik frekans ekseninde genlik (`dB`) ve faz (`°`) eğrilerini çizebilirsiniz.
 
 ## 3. Çoklu İzli Osiloskop, İmleç Ölçümü ve CSV Dışa Aktarma

@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from PySide6.QtCore import QObject, QTimer, Signal, Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
-from ..reports import named_net
 from ..sim_plot import LiveScopeDialog
 from .graphics import ComponentItem, WireItem
 from .model import Endpoint
 from .network import build_network, readable_path
 from .sim_extra import POT_KINDS, pot_ratio
+from .sim_overlay import SimBadge, build_endpoint_trace_map, collect_alert_badges, collect_component_overlay
 from .sim_power import evaluate_component_power
 from .simulation import simulate
 
@@ -26,6 +26,8 @@ class LiveSimFrame:
     pot_pcts: dict[str, int] = None
     power_mw: dict[str, float] = None
     alerts: dict[str, str] = None
+    component_readings: dict[str, str] = None
+    component_tooltips: dict[str, str] = None
 
 
 class LiveSimController(QObject):
@@ -85,23 +87,7 @@ class LiveSimController(QObject):
             active_path = next(iter(network.pages))
         net_sheet = network.pages[active_path]
 
-        endpoint_trace: dict[Endpoint, str] = {}
-        net_badge_coords: list[tuple[float, float, str]] = []
-        for group in network.nets:
-            name = named_net(network, group)
-            if not name:
-                p0, ep0 = min((p, ep) for p, ep in group if ep.pin)
-                name = f"{readable_path(p0)} · {ep0.ref}.{ep0.pin}"
-            if name not in v_traces:
-                continue
-            placed = False
-            for p, ep in group:
-                if p == active_path and ep.pin and ep.ref in net_sheet.components:
-                    endpoint_trace[ep] = name
-                    if not placed:
-                        x, y = net_sheet.position_of(ep)
-                        net_badge_coords.append((x, y, name))
-                        placed = True
+        endpoint_trace, net_badge_coords = build_endpoint_trace_map(network, active_path, v_traces)
 
         led_trace = {}
         for ref, comp in net_sheet.components.items():
@@ -126,11 +112,7 @@ class LiveSimController(QObject):
             for ref, kind in meter_refs.items() if kind == "ammeter"
         }
         power_mw, alerts = evaluate_component_power(network, active_path, traces)
-        alert_badges = []
-        for ref, msg in alerts.items():
-            if ref in net_sheet.components:
-                ax, ay = net_sheet.components[ref].position
-                alert_badges.append((ax, ay - 26, f"🔥 {msg}"))
+        alert_badges = collect_alert_badges(net_sheet, alerts)
 
         frames = []
         for step_idx, t_s in enumerate(times):
@@ -140,7 +122,11 @@ class LiveSimController(QObject):
                 if t_name:
                     wire_v[wire] = v_traces[t_name][step_idx]
             led_c = {ref: abs(samples[step_idx]) for ref, samples in led_trace.items()}
-            badges = [(x, y, f"{v_traces[n][step_idx]:.2f} V") for x, y, n in net_badge_coords] + alert_badges
+            node_badges = [SimBadge(x, y - 14.5, f"{v_traces[n][step_idx]:.2f} V", kind="node") for x, y, n in net_badge_coords]
+            comp_badges, comp_readings, comp_tooltips = collect_component_overlay(
+                net_sheet, active_path, endpoint_trace, v_traces, i_traces, step_idx, variant=variant, alerts=alerts,
+            )
+            badges = node_badges + comp_badges + alert_badges
             disp_lit = {ref: f[step_idx] for ref, f in disp_map.items() if step_idx < len(f)}
             meters = {}
             for ref, kind in meter_refs.items():
@@ -159,7 +145,10 @@ class LiveSimController(QObject):
                     else:
                         v = v_traces[endpoint_trace[ep]][step_idx]
                         meters[ref] = "1" if v >= 2.2 else "0" if v <= 0.8 else "?"
-            frames.append(LiveSimFrame(t_s, wire_v, led_c, badges, disp_lit, dict(switch_states), meters, dict(pot_pcts), power_mw, alerts))
+            frames.append(LiveSimFrame(
+                t_s, wire_v, led_c, badges, disp_lit, dict(switch_states), meters,
+                dict(pot_pcts), power_mw, alerts, comp_readings, comp_tooltips,
+            ))
         self.frames = frames
         self.cursor = -1
         self._emit_scope_traces()
@@ -332,6 +321,7 @@ def apply_live_frame_to_scene(scene, frame):
         item.update()
     meters = frame.meter_readings or {}
     pots = frame.pot_pcts or {}
+    tooltips = frame.component_tooltips or {}
     for item in scene.items():
         if hasattr(item, "live_glow"):
             ref = item.component.ref
@@ -341,6 +331,10 @@ def apply_live_frame_to_scene(scene, frame):
             item.live_closed = frame.switch_states.get(ref)
             item.live_reading = meters.get(ref, "")
             item.live_pot_pct = pots.get(ref)
+            if ref in tooltips:
+                if not hasattr(item, "_base_tooltip"):
+                    item._base_tooltip = item.toolTip()
+                item.setToolTip(tooltips[ref])
             item.update()
     scene.op_badges = frame.node_badges
     scene.update()
@@ -358,6 +352,9 @@ def clear_live_sim_on_scene(scene):
             item.live_closed = None
             item.live_reading = ""
             item.live_pot_pct = None
+            if hasattr(item, "_base_tooltip"):
+                item.setToolTip(item._base_tooltip)
+                del item._base_tooltip
             item.update()
     scene.op_badges = []
     scene.update()
