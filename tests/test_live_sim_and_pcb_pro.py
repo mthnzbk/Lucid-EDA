@@ -8,22 +8,22 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.pcb.editor import PcbEditor
-from devre_atolyesi.pcb.fabrication import fabrication_files
-from devre_atolyesi.pcb.footprints import FOOTPRINTS
-from devre_atolyesi.pcb.model import Board, PlacedPart, board_bytes, load_board
-from devre_atolyesi.pcb.pad_dialog import PadEditDialog, update_part_pad
-from devre_atolyesi.pcb.silk_import import import_silk_graphic
-from devre_atolyesi.preview3d.canvas import SOLDER_MASKS
-from devre_atolyesi.preview3d.view import BoardPreview
-from devre_atolyesi.project import PRIMARY_SHEET, Project
-from devre_atolyesi.schematic.live_sim import LiveSimController
-from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.sim_analysis import dc_operating_point
-from devre_atolyesi.schematic.sim_models import parse_power_rail_voltage
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.window import MainWindow
+from lucid_eda.pcb.editor import PcbEditor
+from lucid_eda.pcb.fabrication import fabrication_files
+from lucid_eda.pcb.footprints import FOOTPRINTS
+from lucid_eda.pcb.model import Board, PlacedPart, board_bytes, load_board
+from lucid_eda.pcb.pad_dialog import PadEditDialog, update_part_pad
+from lucid_eda.pcb.silk_import import import_silk_graphic
+from lucid_eda.preview3d.canvas import SOLDER_MASKS
+from lucid_eda.preview3d.view import BoardPreview
+from lucid_eda.project import PRIMARY_SHEET, Project
+from lucid_eda.schematic.live_sim import LiveSimController
+from lucid_eda.schematic.model import Endpoint, Schematic, Wire
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.sim_analysis import dc_operating_point
+from lucid_eda.schematic.sim_models import parse_power_rail_voltage
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.window import MainWindow
 
 
 def _app():

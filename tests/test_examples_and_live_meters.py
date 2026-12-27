@@ -3,17 +3,17 @@ import unittest
 
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.pcb.connectivity import board_from_schematic
-from devre_atolyesi.pcb.examples_extra import EXTRA_PCB_EXAMPLES
-from devre_atolyesi.pcb.model import Board, check_board, load_board, validate_board
-from devre_atolyesi.project import PRIMARY_SHEET
-from devre_atolyesi.schematic.examples_extra import (
+from lucid_eda.pcb.connectivity import board_from_schematic
+from lucid_eda.pcb.examples_extra import EXTRA_PCB_EXAMPLES
+from lucid_eda.pcb.model import Board, check_board, load_board, validate_board
+from lucid_eda.project import PRIMARY_SHEET
+from lucid_eda.schematic.examples_extra import (
     live_pot_meter_example, ne555_example, opamp_example, power_supply_example,
 )
-from devre_atolyesi.schematic.live_sim import LiveSimController
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.sim_plot import LiveScopeDialog
+from lucid_eda.schematic.live_sim import LiveSimController
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.sim_plot import LiveScopeDialog
 
 
 def _app():

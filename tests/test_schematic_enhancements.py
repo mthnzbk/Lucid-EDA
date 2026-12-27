@@ -4,24 +4,26 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.schematic.annotate import annotate_pages
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire
-from devre_atolyesi.schematic.quick_add import QuickAddDialog
-from devre_atolyesi.schematic.wire_assist import (
+from lucid_eda.schematic.annotate import annotate_pages
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import Endpoint, Schematic, Wire
+from lucid_eda.schematic.quick_add import QuickAddDialog
+from lucid_eda.schematic.wire_assist import (
     auto_connect_touching_pins, elbow_corners, insert_component_on_wire, split_wire_to_labels, wire_crossings,
 )
-from devre_atolyesi.window import MainWindow
+from lucid_eda.window import MainWindow
 
 
 class PackagingAndDocsTests(unittest.TestCase):
-    def test_main_has_no_ctypes_and_installer_iss_has_devre_association(self):
+    def test_main_has_no_ctypes_and_installer_iss_has_lcde_association(self):
         main_text = Path("main.py").read_text(encoding="utf-8")
         self.assertNotIn("ctypes", main_text)
         iss_text = Path("installer.iss").read_text(encoding="utf-8")
-        self.assertIn(".devre", iss_text)
-        self.assertIn("project.ico", iss_text)
-        self.assertTrue("Lucid EDA.exe" in iss_text or "DevreAtolyesi.exe" in iss_text)
+        self.assertIn(".lcde", iss_text)
+        self.assertIn("LucidEDA.Project", iss_text)
+        self.assertIn(r"lucid_eda\assets\project.ico", iss_text)
+        self.assertIn("ArchitecturesInstallIn64BitMode=x64compatible", iss_text)
+        self.assertIn("Lucid EDA.exe", iss_text)
 
     def test_docs_tutorials_exist(self):
         for name in (

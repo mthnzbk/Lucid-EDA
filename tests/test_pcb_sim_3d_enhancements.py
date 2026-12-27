@@ -7,21 +7,21 @@ from types import SimpleNamespace
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.pcb.autorouter import autoroute
-from devre_atolyesi.pcb.editor import PcbEditor
-from devre_atolyesi.pcb.editor_helpers import filter_drc_issues
-from devre_atolyesi.pcb.footprints import FOOTPRINTS, default_footprint
-from devre_atolyesi.pcb.model import (
+from lucid_eda.pcb.autorouter import autoroute
+from lucid_eda.pcb.editor import PcbEditor
+from lucid_eda.pcb.editor_helpers import filter_drc_issues
+from lucid_eda.pcb.footprints import FOOTPRINTS, default_footprint
+from lucid_eda.pcb.model import (
     Board, Net, PadRef, PlacedPart, SilkText, Track, check_board, validate_footprint,
 )
-from devre_atolyesi.preview3d.geometry import Projection, part_faces
-from devre_atolyesi.preview3d.view import BoardPreview
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.sim_plot import TracePlot
-from devre_atolyesi.simulation_dialog import SimulationDialog
+from lucid_eda.preview3d.geometry import Projection, part_faces
+from lucid_eda.preview3d.view import BoardPreview
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import Endpoint, Schematic, Wire
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.sim_plot import TracePlot
+from lucid_eda.simulation_dialog import SimulationDialog
 
 
 def _app():

@@ -78,9 +78,9 @@ Kurulu bir PySide6 ortamınız varsa doğrudan `python main.py` çalıştırabil
 
 ## Proje dosyaları
 
-**Ctrl+S**, tüm şema sayfalarını, bağlantıları, notları, kullanılan özel sembolleri, kılıf eşlemelerini, özel kılıfları, PCB yerleşimini ve eklenen 3B dosyaları tek `.devre` dosyasına kaydeder.
+**Ctrl+S**, tüm şema sayfalarını, bağlantıları, notları, kullanılan özel sembolleri, kılıf eşlemelerini, özel kılıfları, PCB yerleşimini ve eklenen 3B dosyaları tek `.lcde` dosyasına kaydeder.
 
-Windows'ta `.devre` dosyalarının simgesini ve **Birlikte aç** seçeneğini kaydetmek için proje klasöründe `python -m devre_atolyesi.register_project_type` komutunu çalıştırın. Dosya Gezgini'nde **Birlikte aç** menüsünden **Devre Projesi** seçilebilir.
+Windows'ta `.lcde` dosyalarının simgesini ve **Birlikte aç** seçeneğini kaydetmek için proje klasöründe `python -m lucid_eda.register_project_type` komutunu çalıştırın. Dosya Gezgini'nde **Birlikte aç** menüsünden **Devre Projesi** seçilebilir.
 
 **Şema → Sayfalar** menüsünden sayfa ekleyin, yeniden adlandırın veya silin. Üstteki seçiciden sayfalar arasında geçin. Her sayfanın geri alma geçmişi ayrıdır.
 
@@ -90,7 +90,7 @@ Windows'ta `.devre` dosyalarının simgesini ve **Birlikte aç** seçeneğini ka
 
 **Dosya → Montaj varyantları** ile bir varyant seçin veya oluşturun. Bileşen özelliklerinden varyanta göre takılmayan parçaları ve muadil üretici kodlarını belirtin. **Netlist olarak kaydet** bağlı bileşen pinlerini CSV’ye yazar. **Başka projeyle karşılaştır** eklenen, silinen ve değişen bileşenleri şemadaki konumlarıyla gösterir.
 
-Eski bir şemayı açmak için dosya penceresinde **Tüm dosyalar** seçeneğini kullanın. **Ctrl+S** açılan şemayı yeni bir `.devre` projesi olarak kaydeder.
+Eski bir şemayı açmak için dosya penceresinde **Tüm dosyalar** seçeneğini kullanın. **Ctrl+S** açılan şemayı yeni bir `.lcde` projesi olarak kaydeder.
 
 ## Baskı devre
 
@@ -98,7 +98,7 @@ Eski bir şemayı açmak için dosya penceresinde **Tüm dosyalar** seçeneğini
 - **Baskı Devre → Şemadan güncelle** fiziksel parçaları ve netleri karta aktarır. Uygulamadan önce parça, pad, yol ve via değişiklikleri listelenir. Şema araç çubuğunda **PCB'de bul** düğmesini seçip pine tıklayarak PCB'deki pedi vurgulayabilirsiniz.
 - **Seç** modunda yolları, viaları, montaj deliklerini ve parçaları sürükleyin. Parça taşındığında ilgili otomatik netler yeni konumdan yeniden döşenir. Taşıma ve yol değişikliği tek adımda geri alınır. Çözüm bulunamayan bağlantılar açık olarak görünür. **Seçili yol / via kilidini değiştir** ile otomatik düzenlemeden ve elle taşımadan koruyun. **Y** yol modunu, **V** via ekleyip sonraki bakır katmana geçmeyi açar.
 - **Montaj deliği [H]** ile kaplamasız vida deliği yerleştirin. Çapı ve gerekiyorsa oval deliğin uzunluğunu ve açısını ayarlayıp kartı tıklayın. Deliği **Seç** modunda sürükleyebilir veya seçip **Delete** ile kaldırabilirsiniz.
-- **Otomatik yol** açık bağlantılar için etkin bakır katmanlarında yol arar. Açık bağlantı kalmadığında otomatik yolu ya da bileşeni seçip düğmeye tekrar basarak bağlı otomatik yolları yenileyin. **Yol öncelikleri** penceresinde güç veya kritik sinyal netlerini sıralayın. Sıra `.devre` dosyasına kaydedilir. **Seçili netleri yeniden döşe** seçili netlerin otomatik yollarını yeniler. **SMD · yoğun PCB yönlendirme** kalabalık bir kartta bu akışı denemenizi sağlar.
+- **Otomatik yol** açık bağlantılar için etkin bakır katmanlarında yol arar. Açık bağlantı kalmadığında otomatik yolu ya da bileşeni seçip düğmeye tekrar basarak bağlı otomatik yolları yenileyin. **Yol öncelikleri** penceresinde güç veya kritik sinyal netlerini sıralayın. Sıra `.lcde` dosyasına kaydedilir. **Seçili netleri yeniden döşe** seçili netlerin otomatik yollarını yeniler. **SMD · yoğun PCB yönlendirme** kalabalık bir kartta bu akışı denemenizi sağlar.
 - Elle çizerken **Yol köşeleri** seçicisinden 45° veya 90° tercih edin. **Yol genişliği** çizilmekte olan katmandaki önizlemeye uygulanır. **Kart sınırı, bakır ve üretim ayarları** içinden `F.Cu` ve `B.Cu` katmanlarına besleme dolguları ekleyebilirsiniz.
 - **Diferansiyel çiftler** sekmesinde netleri, en küçük aralığı, uzunluk toleransını ve isteğe bağlı hedefi belirleyin. **Baskı Devre → Diferansiyel çift uzunluğunu eşle** uygun bakır yol parçasına 45° sapma ekler. Uzunluk hesabı kart düzlemindeki yol merkez çizgilerinin toplamını kullanır.
 - Elle yol çizerken önizleme, padleri, başka netlerin bakırını ve yasak bölgeleri dolaşabilen geçerli bir yol arar. Kırmızı önizleme o konumda yolun eklenemediğini gösterir. **Kart kontrolü** açıklık, kopuk net, kısa devre, kart kenarı ve delik ihlallerini kart üzerinde işaretler.
@@ -115,11 +115,11 @@ Eski bir şemayı açmak için dosya penceresinde **Tüm dosyalar** seçeneğini
 | --- | --- |
 | `main.py` | Masaüstü uygulamasının giriş noktası |
 | `launch.pyw` | Windows penceresiz başlatıcı |
-| `devre_atolyesi/window.py` | Ana pencere, palet ve dosya işlemleri |
-| `devre_atolyesi/project.py` | `.devre` proje dosyasını okuma, yazma ve eski şemaları içe aktarma |
-| `devre_atolyesi/schematic/` | Bileşen kütüphanesi, bağlantılar ve şema editörü |
-| `devre_atolyesi/pcb/` | Baskı devre editörü, kılıflar, denetimler ve üretim dosyaları |
-| `devre_atolyesi/preview3d/` | Etkileşimli 3B kart görünümü |
+| `lucid_eda/window.py` | Ana pencere, palet ve dosya işlemleri |
+| `lucid_eda/project.py` | `.lcde` proje dosyasını okuma, yazma ve eski şemaları içe aktarma |
+| `lucid_eda/schematic/` | Bileşen kütüphanesi, bağlantılar ve şema editörü |
+| `lucid_eda/pcb/` | Baskı devre editörü, kılıflar, denetimler ve üretim dosyaları |
+| `lucid_eda/preview3d/` | Etkileşimli 3B kart görünümü |
 
 ## Geliştirme kontrolleri
 

@@ -1,14 +1,14 @@
 import unittest
 from pathlib import Path
 
-from devre_atolyesi.pcb.connectivity import board_from_schematic
-from devre_atolyesi.pcb.fabrication import fabrication_files
-from devre_atolyesi.pcb.footprints import FOOTPRINTS, default_footprint
-from devre_atolyesi.pcb.model import check_board, validate_footprint
-from devre_atolyesi.project import Project
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import Schematic
-from devre_atolyesi.schematic.network import build_network
+from lucid_eda.pcb.connectivity import board_from_schematic
+from lucid_eda.pcb.fabrication import fabrication_files
+from lucid_eda.pcb.footprints import FOOTPRINTS, default_footprint
+from lucid_eda.pcb.model import check_board, validate_footprint
+from lucid_eda.project import Project
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import Schematic
+from lucid_eda.schematic.network import build_network
 
 EXPECTED_GROUPS = {
     "Mikrodenetleyiciler · AVR (UPDI / Modern)": (

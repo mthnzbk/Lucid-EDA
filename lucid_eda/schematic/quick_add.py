@@ -9,7 +9,7 @@ from .favorites import load_favorites, toggle_favorite
 from .graphics import PAPER, ComponentItem
 from .model import Component
 
-SYMBOL_MIME = "application/x-devreatolyesi-symbol"
+SYMBOL_MIME = "application/x-lucideda-symbol"
 
 
 class PaletteTree(QTreeWidget):

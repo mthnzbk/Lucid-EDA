@@ -14,7 +14,7 @@
   <circle cx="170" cy="78" r="15" fill="#79f0d0"/>
   <circle cx="167" cy="45" r="15" fill="#ff9a52"/>
   <circle cx="113" cy="118" r="5" fill="#eafff8"/>
-  <text x="276" y="115" fill="#102d3b" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="750" letter-spacing="1">DEVRE</text>
-  <text x="278" y="174" fill="#188c82" font-family="Segoe UI, Arial, sans-serif" font-size="39" font-weight="650" letter-spacing="5">ATÖLYESİ</text>
+  <text x="276" y="115" fill="#102d3b" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="750" letter-spacing="1">LUCID</text>
+  <text x="278" y="174" fill="#188c82" font-family="Segoe UI, Arial, sans-serif" font-size="39" font-weight="650" letter-spacing="5">EDA</text>
   <path d="M278 194h118" stroke="#ff9a52" stroke-width="6" stroke-linecap="round"/>
 </svg>

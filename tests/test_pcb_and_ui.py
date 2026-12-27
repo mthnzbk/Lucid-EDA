@@ -4,14 +4,14 @@ from dataclasses import replace
 
 from PySide6.QtWidgets import QApplication, QComboBox
 
-from devre_atolyesi.pcb.example import dense_pcb_example, hc00_pcb_example, sensor_pcb_example, uno_pcb_example
-from devre_atolyesi.pcb.fabrication import fabrication_files
-from devre_atolyesi.pcb.model import (
+from lucid_eda.pcb.example import dense_pcb_example, hc00_pcb_example, sensor_pcb_example, uno_pcb_example
+from lucid_eda.pcb.fabrication import fabrication_files
+from lucid_eda.pcb.model import (
     Board, CopperPour, Keepout, Track, check_board, copper_layers, load_board, validate_board,
 )
-from devre_atolyesi.pcb.settings_dialog import BoardSettingsDialog
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.window import MainWindow
+from lucid_eda.pcb.settings_dialog import BoardSettingsDialog
+from lucid_eda.schematic.network import build_network
+from lucid_eda.window import MainWindow
 
 
 class TwoLayerPcbTests(unittest.TestCase):

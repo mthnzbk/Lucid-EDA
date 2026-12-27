@@ -6,19 +6,19 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QApplication, QWidget
 
-from devre_atolyesi.pcb.assignment_dialog import FootprintDialog
-from devre_atolyesi.pcb.connectivity import PhysicalPart, board_from_schematic
-from devre_atolyesi.pcb.footprint_families import recommended_footprints
-from devre_atolyesi.pcb.footprints import FOOTPRINTS, default_footprint
-from devre_atolyesi.pcb.model import validate_footprint
-from devre_atolyesi.pcb.pcb_tools import PcbPartToolsPanel, swap_part_footprint
-from devre_atolyesi.preview3d.geometry import Projection, part_faces
-from devre_atolyesi.schematic.catalog_stm32 import STM32_CHIPS
-from devre_atolyesi.schematic.catalog_stm32_boards import STM32_BOARD_SPECS
-from devre_atolyesi.project import Project
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import Endpoint, Schematic
-from devre_atolyesi.schematic.network import build_network
+from lucid_eda.pcb.assignment_dialog import FootprintDialog
+from lucid_eda.pcb.connectivity import PhysicalPart, board_from_schematic
+from lucid_eda.pcb.footprint_families import recommended_footprints
+from lucid_eda.pcb.footprints import FOOTPRINTS, default_footprint
+from lucid_eda.pcb.model import validate_footprint
+from lucid_eda.pcb.pcb_tools import PcbPartToolsPanel, swap_part_footprint
+from lucid_eda.preview3d.geometry import Projection, part_faces
+from lucid_eda.schematic.catalog_stm32 import STM32_CHIPS
+from lucid_eda.schematic.catalog_stm32_boards import STM32_BOARD_SPECS
+from lucid_eda.project import Project
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import Endpoint, Schematic
+from lucid_eda.schematic.network import build_network
 
 
 class TestStm32AndFootprintFamilies(unittest.TestCase):

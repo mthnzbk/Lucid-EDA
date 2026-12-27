@@ -7,26 +7,26 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.pcb.autorouter import ObstacleMap
-from devre_atolyesi.pcb.connectivity import board_from_schematic
-from devre_atolyesi.pcb.footprints import FOOTPRINTS
-from devre_atolyesi.pcb.model import Board, DifferentialPair, Net, PadRef, PlacedPart, Track, validate_board
-from devre_atolyesi.pcb.outline_import import apply_imported_outline, import_outline_dxf, import_outline_svg
-from devre_atolyesi.pcb.pcb_router_pro import (
+from lucid_eda.pcb.autorouter import ObstacleMap
+from lucid_eda.pcb.connectivity import board_from_schematic
+from lucid_eda.pcb.footprints import FOOTPRINTS
+from lucid_eda.pcb.model import Board, DifferentialPair, Net, PadRef, PlacedPart, Track, validate_board
+from lucid_eda.pcb.outline_import import apply_imported_outline, import_outline_dxf, import_outline_svg
+from lucid_eda.pcb.pcb_router_pro import (
     interactive_diff_pair_paths, shove_blocking_tracks, smart_walkaround_route,
 )
-from devre_atolyesi.project import Project
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.logic_analyzer import decode_i2c, decode_spi, decode_uart
-from devre_atolyesi.schematic.model import Endpoint, Schematic
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.sim_montecarlo import run_monte_carlo
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.schematic.spice_export import export_spice_netlist
-from devre_atolyesi.schematic.templates import PROJECT_TEMPLATES
-from devre_atolyesi.sim_pro_tabs import LogicAnalyzerTab, MonteCarloTab
-from devre_atolyesi.simulation_dialog import SimulationDialog
-from devre_atolyesi.ui_preferences import (
+from lucid_eda.project import Project
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.logic_analyzer import decode_i2c, decode_spi, decode_uart
+from lucid_eda.schematic.model import Endpoint, Schematic
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.sim_montecarlo import run_monte_carlo
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.schematic.spice_export import export_spice_netlist
+from lucid_eda.schematic.templates import PROJECT_TEMPLATES
+from lucid_eda.sim_pro_tabs import LogicAnalyzerTab, MonteCarloTab
+from lucid_eda.simulation_dialog import SimulationDialog
+from lucid_eda.ui_preferences import (
     DEFAULT_SHORTCUTS, PreferencesDialog, apply_theme, load_preferences, save_preferences,
 )
 

@@ -8,22 +8,22 @@ from dataclasses import replace
 from pathlib import Path
 import tempfile
 
-from devre_atolyesi import project as project_file
-from devre_atolyesi.pcb.autorouter import autoroute
-from devre_atolyesi.pcb.example import hc00_pcb_example, sensor_pcb_example, uno_pcb_example
-from devre_atolyesi.pcb.cam_reader import read_layers
-from devre_atolyesi.pcb.fabrication import fabrication_files, write_fabrication
-from devre_atolyesi.pcb.model import NetRule, check_board, load_board, net_rule, ratsnest, validate_board
-from devre_atolyesi.preview3d.mesh import load_model
-from devre_atolyesi.preview3d.view import BoardPreview
-from devre_atolyesi.project import PRIMARY_SHEET, Project, erc_issues
-from devre_atolyesi.schematic.demo import (
+from lucid_eda import project as project_file
+from lucid_eda.pcb.autorouter import autoroute
+from lucid_eda.pcb.example import hc00_pcb_example, sensor_pcb_example, uno_pcb_example
+from lucid_eda.pcb.cam_reader import read_layers
+from lucid_eda.pcb.fabrication import fabrication_files, write_fabrication
+from lucid_eda.pcb.model import NetRule, check_board, load_board, net_rule, ratsnest, validate_board
+from lucid_eda.preview3d.mesh import load_model
+from lucid_eda.preview3d.view import BoardPreview
+from lucid_eda.project import PRIMARY_SHEET, Project, erc_issues
+from lucid_eda.schematic.demo import (
     firmware_button_pwm_example, mosfet_relay_example, pwm_example, rc_example, rectifier_example,
 )
-from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire, WireTap, simplify_route, wire_points
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.preview3d.mesh import ModelInstance, decode_preview, encode_preview
+from lucid_eda.schematic.model import Endpoint, Schematic, Wire, WireTap, simplify_route, wire_points
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.preview3d.mesh import ModelInstance, decode_preview, encode_preview
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -41,7 +41,7 @@ class SchematicRegressionTests(unittest.TestCase):
         project = Project(pwm_example())
         project.sheets["Kontrol"] = Schematic()
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "test.devre"
+            path = Path(folder) / "test.lcde"
             project_file.save(path, project)
             loaded = project_file.load(path)
         self.assertEqual(list(loaded.pages()), [PRIMARY_SHEET, "Kontrol"])
@@ -92,7 +92,7 @@ class SchematicRegressionTests(unittest.TestCase):
         self.assertIn("unjoined_branch", rules)
 
     def test_scene_undo_redo_restores_component_edits(self):
-        from devre_atolyesi.schematic.editor import SchematicScene
+        from lucid_eda.schematic.editor import SchematicScene
         scene = SchematicScene()
         sheet = Schematic()
         part = sheet.place("resistor", (0, 0))

@@ -1,6 +1,6 @@
 # 04 — 2 Katmanlı Baskı Devre (PCB) ve 3B Görünüm
 
-Devre Atölyesi PCB editörü yalnızca **2 bakır katmanını** destekler: **Üst bakır (`F.Cu`)** ve **Alt bakır (`B.Cu`)**.
+Lucid EDA PCB editörü yalnızca **2 bakır katmanını** destekler: **Üst bakır (`F.Cu`)** ve **Alt bakır (`B.Cu`)**.
 
 ## 1. Kılıf Eşleme ve Şemadan Güncelleme
 

@@ -82,7 +82,7 @@ def _gerber_layer(
     shapes = {aperture for aperture, _ in flashes} | {_aperture("circle", width) for width, _ in strokes}
     apertures = {key: number for number, key in enumerate(sorted(shapes or {_aperture("circle", .1)}), 10)}
     polarity = "Negative" if negative else "Positive"
-    lines = ["G04 Devre Atolyesi*", f"%TF.FileFunction,{function}*%", f"%TF.FilePolarity,{polarity}*%",
+    lines = ["G04 Lucid EDA*", f"%TF.FileFunction,{function}*%", f"%TF.FilePolarity,{polarity}*%",
              "%TF.Part,Single*%", "%FSLAX46Y46*%", "%MOMM*%"]
     if function.startswith("Profile,"):
         lines.append("%TA.AperFunction,Profile*%")

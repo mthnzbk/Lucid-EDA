@@ -8,23 +8,23 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.outputs import write_supplier_bom_csv
-from devre_atolyesi.pcb.footprints import FOOTPRINTS
-from devre_atolyesi.pcb.model import Board, DifferentialPair, Net, PadRef, PlacedPart, Track, board_bytes, load_board
-from devre_atolyesi.pcb.panelize import panelize_board, write_manufacturer_pack
-from devre_atolyesi.pcb.pcb_pro_ops import apply_teardrops, live_drag_issues
-from devre_atolyesi.pcb.length_tuning import tune_pair
-from devre_atolyesi.project import Project
-from devre_atolyesi.schematic.favorites import load_favorites, toggle_favorite
-from devre_atolyesi.schematic.firmware import collect_serial_logs
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import Endpoint, Note, Schematic
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.quick_add import QuickAddDialog
-from devre_atolyesi.schematic.sim_power import evaluate_component_power
-from devre_atolyesi.schematic.sim_sweep import run_parametric_sweep
-from devre_atolyesi.schematic.simulation import simulate
-from devre_atolyesi.schematic.spice_export import export_spice_netlist
+from lucid_eda.outputs import write_supplier_bom_csv
+from lucid_eda.pcb.footprints import FOOTPRINTS
+from lucid_eda.pcb.model import Board, DifferentialPair, Net, PadRef, PlacedPart, Track, board_bytes, load_board
+from lucid_eda.pcb.panelize import panelize_board, write_manufacturer_pack
+from lucid_eda.pcb.pcb_pro_ops import apply_teardrops, live_drag_issues
+from lucid_eda.pcb.length_tuning import tune_pair
+from lucid_eda.project import Project
+from lucid_eda.schematic.favorites import load_favorites, toggle_favorite
+from lucid_eda.schematic.firmware import collect_serial_logs
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import Endpoint, Note, Schematic
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.quick_add import QuickAddDialog
+from lucid_eda.schematic.sim_power import evaluate_component_power
+from lucid_eda.schematic.sim_sweep import run_parametric_sweep
+from lucid_eda.schematic.simulation import simulate
+from lucid_eda.schematic.spice_export import export_spice_netlist
 
 
 class TestProRoadmapFeatures(unittest.TestCase):
@@ -108,7 +108,7 @@ class TestProRoadmapFeatures(unittest.TestCase):
         self.assertGreater(len(live_drag_issues(bad)), 0)
 
         # Multi-wave serpentine tuning
-        from devre_atolyesi.pcb.model import pad_position
+        from lucid_eda.pcb.model import pad_position
         p1 = PlacedPart("j1", "J1", "2x1", FOOTPRINTS["hdr_1x2"], 8.0, 10.0)
         p2 = PlacedPart("j2", "J2", "2x1", FOOTPRINTS["hdr_1x2"], 38.0, 10.0)
         a1, a2 = pad_position(p1, p1.footprint.pads[0]), pad_position(p2, p2.footprint.pads[0])

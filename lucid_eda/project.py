@@ -14,8 +14,8 @@ from .schematic.model import Endpoint, Schematic
 from .schematic.network import Network, build_network, readable_path
 from .schematic.packages import HC00_UNIT_KINDS
 
-EXTENSION = ".devre"
-APPLICATION_ID = 0x44455652  # DEVR
+EXTENSION = ".lcde"
+APPLICATION_ID = 0x4C434445  # LCDE
 FORMAT_VERSION = 4
 PRIMARY_SHEET = "Ana şema"
 

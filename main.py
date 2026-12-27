@@ -5,12 +5,12 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
-import devre_atolyesi
-from devre_atolyesi.window import MainWindow
+import lucid_eda
+from lucid_eda.window import MainWindow
 
 
 def _resolve_app_icon() -> Path:
-    assets_dir = Path(devre_atolyesi.__file__).resolve().parent / "assets"
+    assets_dir = Path(lucid_eda.__file__).resolve().parent / "assets"
     ico = assets_dir / "app.ico"
     return ico if ico.is_file() else assets_dir / "app.png"
 

@@ -6,18 +6,18 @@ from pathlib import Path
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QApplication
 
-from devre_atolyesi.help_dialog import HelpDialog, load_help_topics
-from devre_atolyesi.pcb.autorouter import ObstacleMap, autoroute
-from devre_atolyesi.pcb.editor import PcbEditor
-from devre_atolyesi.pcb.footprint_wizard import FootprintWizardDialog
-from devre_atolyesi.pcb.footprints import FOOTPRINTS
-from devre_atolyesi.pcb.model import Board, Net, PadRef, PlacedPart, Track, validate_footprint
-from devre_atolyesi.pcb.pcb_tools import align_pcb_parts, toggle_gnd_pour
-from devre_atolyesi.preview3d.geometry import Projection, part_faces
-from devre_atolyesi.schematic.model import Endpoint, Schematic, Wire
-from devre_atolyesi.schematic.network import build_network
-from devre_atolyesi.schematic.sim_analysis import ac_frequency_sweep, dc_operating_point
-from devre_atolyesi.schematic.simulation import simulate
+from lucid_eda.help_dialog import HelpDialog, load_help_topics
+from lucid_eda.pcb.autorouter import ObstacleMap, autoroute
+from lucid_eda.pcb.editor import PcbEditor
+from lucid_eda.pcb.footprint_wizard import FootprintWizardDialog
+from lucid_eda.pcb.footprints import FOOTPRINTS
+from lucid_eda.pcb.model import Board, Net, PadRef, PlacedPart, Track, validate_footprint
+from lucid_eda.pcb.pcb_tools import align_pcb_parts, toggle_gnd_pour
+from lucid_eda.preview3d.geometry import Projection, part_faces
+from lucid_eda.schematic.model import Endpoint, Schematic, Wire
+from lucid_eda.schematic.network import build_network
+from lucid_eda.schematic.sim_analysis import ac_frequency_sweep, dc_operating_point
+from lucid_eda.schematic.simulation import simulate
 
 
 def _app():

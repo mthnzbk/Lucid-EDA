@@ -1,0 +1,5 @@
+* pcb panelleme özelliği. v-scoring ve mouse bites
+* dikdörtgen, daire, altıgen, sekizgen, üçgen ve çokgen pcb özelliği. 
+* hem şema, hem pcb ye mm/inç desteği(zaten mm varsayılan)
+* multi-design panelization
+* pcb kılıf pad tipi desteği. kare, daire ve altıgen.

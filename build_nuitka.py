@@ -1,4 +1,4 @@
-"""Nuitka build script for Devre Atölyesi (does not run automatically without invocation)."""
+"""Nuitka build script for Lucid EDA (does not run automatically without invocation)."""
 
 import argparse
 import importlib.util
@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ASSETS_DIR = ROOT / "devre_atolyesi" / "assets"
+ASSETS_DIR = ROOT / "lucid_eda" / "assets"
 APP_ICON = ASSETS_DIR / "app.ico"
 ENTRY_SCRIPT = ROOT / "main.py"
 
@@ -43,7 +43,7 @@ def build_command(*, onefile: bool, output_dir: Path, assume_yes: bool) -> list[
         "--include-qt-plugins=platforms,styles,imageformats",
         "--windows-console-mode=disable",
         f"--windows-icon-from-ico={APP_ICON}",
-        f"--include-data-dir={ASSETS_DIR}=devre_atolyesi/assets",
+        f"--include-data-dir={ASSETS_DIR}=lucid_eda/assets",
         f"--output-dir={output_dir}",
         "--output-filename=Lucid EDA.exe",
         "--company-name=Lucid EDA",
@@ -61,7 +61,7 @@ def build_command(*, onefile: bool, output_dir: Path, assume_yes: bool) -> list[
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Devre Atölyesi Nuitka derleme betiği")
+    parser = argparse.ArgumentParser(description="Lucid EDA Nuitka derleme betiği")
     parser.add_argument("--onefile", action="store_true", help="Tek EXE (--onefile) üret (varsayılan: --standalone)")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist", help="Çıktı klasörü (varsayılan: dist)")
     parser.add_argument("--dry-run", action="store_true", help="Derleme yapmadan komutu ve yolları doğrular")

@@ -25,8 +25,8 @@ from .schematic.network import PATH_SEPARATOR, build_network, readable_path
 from .schematic.packages import HC00_UNIT_KINDS
 from .symbol_editor import SymbolEditor
 
-CLIPBOARD_TYPE = "application/x-devreatolyesi-schematic"
-PROJECT_FILTER = "Lucid EDA Projesi (*.devre)"
+CLIPBOARD_TYPE = "application/x-lucideda-schematic"
+PROJECT_FILTER = "Lucid EDA Projesi (*.lcde)"
 ISSUE_KEY_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 
 
@@ -35,7 +35,7 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
         self.data_folder = Path(folder)
         self.schematic_clipboard = None
-        self.symbol_library = self.data_folder / "KisiselSemboller.devre"
+        self.symbol_library = self.data_folder / "KisiselSemboller.lcde"
         self.custom_symbols = {}
         if self.symbol_library.is_file():
             try:
@@ -202,8 +202,8 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         if fragment is None:
             self.statusBar().showMessage("Blok olarak kaydetmek için şemadan bir seçim yap.", 4000)
             return
-        suggested = (self.path.parent if self.path else Path()) / "Devre bloğu.devre"
-        path = self.choose_save("Seçimi blok olarak kaydet", suggested, ".devre", PROJECT_FILTER)
+        suggested = (self.path.parent if self.path else Path()) / "Devre bloğu.lcde"
+        path = self.choose_save("Seçimi blok olarak kaydet", suggested, ".lcde", PROJECT_FILTER)
         if path:
             try:
                 project.save(path, self.make_block(fragment))
@@ -415,7 +415,7 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         # A template is a normal project copy and can be shared as a single file.
         self.apply_value()
         self.scene.commit_edit("Taşıma")
-        path = self.choose_save("Şablon olarak kaydet", Path(f"{self.title} şablonu.devre"), ".devre", PROJECT_FILTER)
+        path = self.choose_save("Şablon olarak kaydet", Path(f"{self.title} şablonu.lcde"), ".lcde", PROJECT_FILTER)
         if path:
             try:
                 project.save(path, self.project)

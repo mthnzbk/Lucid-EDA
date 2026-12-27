@@ -9,5 +9,5 @@
   <path d="M107 117V91q0-12 12-12h30" fill="none" stroke="#ff9952" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="65" cy="163" r="11" fill="#6ee6ca"/><circle cx="138" cy="105" r="11" fill="#6ee6ca"/><circle cx="149" cy="79" r="11" fill="#ff9952"/>
   <rect x="62" y="185" width="131" height="31" rx="10" fill="url(#paper)"/>
-  <text x="127.5" y="207" text-anchor="middle" fill="#0c3340" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="750" letter-spacing="2">.DEVRE</text>
+  <text x="127.5" y="207" text-anchor="middle" fill="#0c3340" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="750" letter-spacing="2">.LCDE</text>
 </svg>

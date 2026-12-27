@@ -1,6 +1,6 @@
 # 06 — Mikrodenetleyici ve PCB Kılıf Kütüphanesi
 
-Bu rehber, **Devre Atölyesi**'ne eklenen 69 yeni mikrodenetleyici (AVR, PIC, ARM, RP2xxx), ESP32 çipi ve ESP32 kablosuz modülünün şema ve 2 katmanlı PCB akışında nasıl kullanılacağını anlatır.
+Bu rehber, **Lucid EDA**'ne eklenen 69 yeni mikrodenetleyici (AVR, PIC, ARM, RP2xxx), ESP32 çipi ve ESP32 kablosuz modülünün şema ve 2 katmanlı PCB akışında nasıl kullanılacağını anlatır.
 
 ## 1. Kategori Yapısı
 

@@ -15,7 +15,7 @@ class Recovery:
     def __init__(self, folder: Path, window):
         self.folder = folder
         self.window = window
-        self.path = folder / f"{uuid4().hex}.devre"
+        self.path = folder / f"{uuid4().hex}.lcde"
         self.lock = None
         self.timer = QTimer(window)
         self.timer.setSingleShot(True)
@@ -66,7 +66,7 @@ class Recovery:
 
     def offer(self, quiet=False):
         candidates = {}
-        for path in self.folder.glob("*.devre"):
+        for path in self.folder.glob("*.lcde"):
             if path == self.path:
                 continue
             lock = self.lock_for(path)

@@ -24,7 +24,7 @@ from .sim_pro_tabs import LogicAnalyzerTab, MonteCarloTab
 from .sim_tabs import SerialMonitorTab, SweepTab
 
 
-LCD_TEST = "00 01 0C 80\n40 44 65 76 72 65 20 41 74 6F 6C 79 65 73 69\n00 C0\n40 4D 65 72 68 61 62 61 21"
+LCD_TEST = "00 01 0C 80\n40 4C 75 63 69 64 20 45 44 41\n00 C0\n40 4D 65 72 68 61 62 61 21"
 NOKIA_TEST = "00 21 B1 04 14 20 0C 92 42\n40 7F 09 09 06 00 3E 41 41 3E 00 41 7F 41 00 7F 08 14 22 41"
 TEST_INPUTS = {
     "oled_ssd1306": (SSD1306_EXAMPLE, "SSD1306 test aktarımı. Komut satırı 00, piksel verisi satırı 40 ile başlar."),

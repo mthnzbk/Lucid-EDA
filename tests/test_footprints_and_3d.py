@@ -2,11 +2,11 @@ import unittest
 
 from PySide6.QtCore import QPointF
 
-from devre_atolyesi.pcb.footprints import FOOTPRINTS, default_footprint
-from devre_atolyesi.pcb.model import PlacedPart, validate_footprint
-from devre_atolyesi.preview3d.geometry import Projection, part_faces
-from devre_atolyesi.schematic.library import SYMBOLS
-from devre_atolyesi.schematic.model import SCHEMATIC_MARKERS, VIRTUAL_INSTRUMENTS
+from lucid_eda.pcb.footprints import FOOTPRINTS, default_footprint
+from lucid_eda.pcb.model import PlacedPart, validate_footprint
+from lucid_eda.preview3d.geometry import Projection, part_faces
+from lucid_eda.schematic.library import SYMBOLS
+from lucid_eda.schematic.model import SCHEMATIC_MARKERS, VIRTUAL_INSTRUMENTS
 
 
 class CompleteFootprintsAnd3DTests(unittest.TestCase):

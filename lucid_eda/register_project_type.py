@@ -1,4 +1,4 @@
-"""Register .devre project files for the current Windows user."""
+"""Register .lcde project files for the current Windows user."""
 
 import sys
 from pathlib import Path
@@ -25,16 +25,16 @@ def main():
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{path}") as key:
             winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
 
-    prog_id = "Devre.Project"
-    mime = "application/x-devre-project"
-    write(prog_id, "Devre Projesi")
+    prog_id = "LucidEDA.Project"
+    mime = "application/x-lucideda-project"
+    write(prog_id, "Lucid EDA Projesi")
     write(prog_id + r"\DefaultIcon", f'"{icon}",0')
     write(prog_id + r"\shell\open\command", f'"{python}" "{launch}" "%1"')
-    write(".devre", mime, "Content Type")
-    write(r".devre\OpenWithProgids", "", prog_id)
-    write(r"MIME\Database\Content Type" + "\\" + mime, ".devre", "Extension")
+    write(".lcde", mime, "Content Type")
+    write(r".lcde\OpenWithProgids", "", prog_id)
+    write(r"MIME\Database\Content Type" + "\\" + mime, ".lcde", "Extension")
     ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
-    print(".devre türü kaydedildi. Dosya Gezgini'nde Birlikte aç menüsünden Devre Projesi'ni seçebilirsiniz.")
+    print(".lcde türü kaydedildi. Dosya Gezgini'nde Birlikte aç menüsünden Lucid EDA Projesi'ni seçebilirsiniz.")
 
 
 if __name__ == "__main__":
