@@ -25,6 +25,7 @@ PySide6 masaüstü EDA uygulaması: Şema editörü, analog/mantık/AVR simülas
 3. **UI stilini koru:** Mevcut renk paleti, fontlar, yerleşim ve widget stili bozulmaz.
 4. **PySide6 MCP kullanımı:** `launch_app(cwd=".")` ile başlat; `screenshot()` + `get_widget_tree()` ile incele; iş bitince `stop_app()` ile kapat.
 5. **Tutorial belgelendirme (`docs/`):** Her yeni özellik ve kullanım akışı, `docs/` dizini altında tutorial mantığıyla (adım adım, kısayol ve örnek akışlarla, `docs/README.md` dizinine bağlı) nizami şekilde belgelendirilir.
+6. **PowerShell betiği (`.ps1`) yasağı:** Hiçbir koşulda `.ps1` dosyası (PowerShell betiği) oluşturulmayacak ve kullanılmayacaktır.
 
 ## Token Tasarrufu Protokolü
 - Önce bu dosyayı oku; dosya ağacını yeniden taramak yerine haritadan doğrudan ilgili modüle git.

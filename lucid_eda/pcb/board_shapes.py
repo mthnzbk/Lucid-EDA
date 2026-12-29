@@ -51,7 +51,15 @@ def make_board_outline(
     if shape == "rectangle":
         return ((0.0, 0.0), (w, 0.0), (w, h), (0.0, h))
     if shape == "circle":
-        return regular_polygon_outline(width, height, 48, angle_deg)
+        d = min(width, height)
+        cx, cy = width / 2.0, height / 2.0
+        r = d / 2.0
+        start = angle_deg * pi / 180.0
+        return tuple(
+            (round(cx + r * cos(start + 2.0 * pi * i / 48), 3),
+             round(cy + r * sin(start + 2.0 * pi * i / 48), 3))
+            for i in range(48)
+        )
     if shape == "hexagon":
         return regular_polygon_outline(width, height, 6, angle_deg)
     if shape == "octagon":
@@ -108,6 +116,16 @@ def apply_board_shape(
     """Apply a parametric outline shape (and optional dimensions) to an existing Board."""
     w = round(float(width if width is not None else board.width), 3)
     h = round(float(height if height is not None else board.height), 3)
+    if shape == "circle":
+        if width is None and height is None:
+            d = round(min(board.width, board.height), 3)
+        elif abs(w - board.width) > 1e-3 and abs(h - board.height) <= 1e-3:
+            d = w
+        elif abs(h - board.height) > 1e-3 and abs(w - board.width) <= 1e-3:
+            d = h
+        else:
+            d = round(min(w, h), 3)
+        w = h = d
     outline = make_board_outline(shape, w, h, sides=sides, angle_deg=angle_deg)
     updated = replace(board, width=w, height=h, outline=outline)
     validate_board(updated)

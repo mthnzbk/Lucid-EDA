@@ -28,6 +28,7 @@ MODE_HINTS = {
     "route": "Bağlı bir pad ile başlayın. Boş alana tıklamak köşe ekler. Boşluk tuşu köşe yönünü değiştirir.",
     "via": "Via eklemek için mevcut bakır yol veya pad üzerine tıklayın.",
     "hole": "Delik biçimini ve çapını ayarlayıp kartta yerini seçin. Esc seçme aracına döner.",
+    "outline": "Çokgen kart sınırı için köşelere tıklayın; başlangıca veya sağ tuşa tıklayarak kapatın.",
     "measure": "Mesafe ölçmek için iki nokta tıklayın. Sağ tık ölçümü temizler, Esc seçme aracına döner.",
 }
 DRC_FILTERS = (

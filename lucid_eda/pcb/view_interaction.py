@@ -120,17 +120,13 @@ class PcbInteractionMixin:
 
     def select_at(self, point, *, shift=False, ctrl=False):
         self.marked_point = None
-        hit_pad = self.pad_at(point)
-        if hit_pad is not None and (
-            ctrl
-            or (self.selection == ("part", hit_pad[0].id))
-            or (self.selection and self.selection[0] == "pad" and self.selection[1][0] == hit_pad[0].id)
-        ):
+        hit_pad = self.pad_at(point) if not shift else None
+        if hit_pad is not None:
             part, pad = hit_pad
             self.multi_parts = {part.id}
             self.selection = ("pad", (part.id, pad.number))
-            self.drag = None
-            self.editor.hint(f"{part.ref}.{pad.number} · {pad.shape} · Çift tıkla veya sağ tıkla düzenle")
+            self.drag = Drag("part", part, point)
+            self.editor.hint(f"{part.ref}.{pad.number} ({pad.shape}) · Sağ panelden veya sağ tıkla biçim değiştirin")
             self.editor.part_selected.emit(part)
             self.editor.part_tools.refresh(part, self.multi_parts, selected_pad=pad)
             return

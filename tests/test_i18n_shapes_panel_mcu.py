@@ -81,12 +81,47 @@ class TestI18nShapesPanelMcu(unittest.TestCase):
         self.assertEqual(detect_board_shape(hex_board), "hexagon")
         circle_board = apply_board_shape(hex_board, "circle")
         self.assertEqual(detect_board_shape(circle_board), "circle")
+        # True circle: 100x65 board becomes 65x65 with equal X & Y span (never oval)
+        rect100 = Board(width=100.0, height=65.0)
+        true_circle = apply_board_shape(rect100, "circle")
+        self.assertEqual(true_circle.width, 65.0)
+        self.assertEqual(true_circle.height, 65.0)
+        xs = [p[0] for p in true_circle.outline]
+        ys = [p[1] for p in true_circle.outline]
+        self.assertAlmostEqual(max(xs) - min(xs), max(ys) - min(ys), places=2)
         dlg = BoardShapeDialog(None, circle_board)
         self.assertEqual(dlg.shape.currentData(), "circle")
         l_board = apply_board_shape(hex_board, "l_shape")
         self.assertEqual(detect_board_shape(l_board), "l_shape")
         files = fabrication_files(hex_board)
         self.assertIn("kart-siniri.gko", files)
+
+    def test_direct_one_click_pad_selection_and_inline_shape_and_circle_resize(self):
+        from lucid_eda.pcb.editor import PcbEditor
+        fp = Footprint(
+            "DIP2",
+            (PadSpec("1", -1.27, 0.0, 1.5, 0.7, shape="circle", width=1.5, height=1.5),
+             PadSpec("2", 1.27, 0.0, 1.5, 0.7, shape="circle", width=1.5, height=1.5)),
+            5.0, 3.0,
+        )
+        part = PlacedPart("U1", "U1", "IC", fp, 15.0, 15.0)
+        ed = PcbEditor()
+        ed.set_board(Board(width=100.0, height=65.0, parts=(part,)))
+        ed.board_shape.setCurrentIndex(ed.board_shape.findData("circle"))
+        self.assertEqual(ed.board.width, 65.0)
+        self.assertEqual(ed.board.height, 65.0)
+        self.assertTrue(ed.width.isEnabled())
+        self.assertTrue(ed.apply_outline.isEnabled())
+        ed.set_mode("outline")
+        self.assertEqual(ed.mode, "outline")
+        ed.set_mode("select")
+
+        # Direct 1-click on pad 1 without clicking component first
+        ed.view.select_at((15.0 - 1.27, 15.0))
+        self.assertEqual(ed.view.selection, ("pad", ("U1", "1")))
+        ed.part_tools.apply_single_pad_shape("square")
+        self.assertEqual(ed.board.parts[0].footprint.pads[0].shape, "square")
+        self.assertEqual(ed.board.parts[0].footprint.pads[1].shape, "circle")
 
     def test_single_pad_edit_leaves_siblings_unchanged(self):
         fp = Footprint(
@@ -141,7 +176,7 @@ class TestI18nShapesPanelMcu(unittest.TestCase):
         self.assertEqual(len(p_mb.holes), 5)
 
         multi = panelize_multi_design([apply_board_shape(b1, "circle"), apply_board_shape(b2, "l_shape")], spacing=2.0, method="vcut")
-        self.assertAlmostEqual(multi.width, 52.0)
+        self.assertAlmostEqual(multi.width, 47.0)
         self.assertAlmostEqual(multi.height, 20.0)
         self.assertEqual(len(multi.sub_outlines), 2)
         self.assertEqual(len(multi.sub_outlines[0]), 48)

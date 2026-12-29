@@ -128,6 +128,15 @@ class PcbPartToolsPanel(QWidget):
         self.pad_edit_btn.clicked.connect(lambda: self.editor.edit_selected_pad(None, getattr(self, "_selected_pad_number", None)))
         layout.addWidget(self.pad_edit_btn)
 
+        pad_shape_row = QHBoxLayout()
+        self.pad_shape_buttons = []
+        for label, shape_key in (("Daire", "circle"), ("Kare", "square"), ("Altıgen", "hexagon"), ("Dikdörtgen", "rect"), ("Oval", "oval")):
+            btn = QPushButton(label)
+            btn.clicked.connect(lambda _c=False, s=shape_key: self.apply_single_pad_shape(s))
+            pad_shape_row.addWidget(btn)
+            self.pad_shape_buttons.append(btn)
+        layout.addLayout(pad_shape_row)
+
         align_row = QHBoxLayout()
         self.align_buttons = []
         for label, mode in (("Sol", "left"), ("Sağ", "right"), ("Üst", "top"), ("Alt", "bottom"), ("Yatay", "h_dist"), ("Dikey", "v_dist")):
@@ -167,6 +176,8 @@ class PcbPartToolsPanel(QWidget):
         self.family_only.setEnabled(part is not None)
         self.apply_fp.setEnabled(part is not None)
         self.pad_edit_btn.setEnabled(part is not None)
+        for btn in self.pad_shape_buttons:
+            btn.setEnabled(selected_pad is not None)
         if part is None:
             self.part_label.setText("Kılıf değiştir (Shift+tık: çoklu seçim)")
             self.footprint_combo.clear()
@@ -176,6 +187,26 @@ class PcbPartToolsPanel(QWidget):
         else:
             self.part_label.setText(f"{part.ref} · {part.footprint.name}" + (f" (+{count - 1})" if count > 1 else ""))
         self._populate_combo()
+
+    def apply_single_pad_shape(self, shape: str):
+        part = getattr(self, "_current_part", None)
+        pad_num = getattr(self, "_selected_pad_number", None)
+        if part is None or pad_num is None:
+            return
+        pad = next((p for p in part.footprint.pads if p.number == pad_num), None)
+        if pad is None:
+            return
+        from .pad_dialog import update_part_pad
+        w = max(pad.width, pad.diameter, 0.4)
+        h = w if shape in {"circle", "square", "hexagon"} else max(pad.height, pad.diameter, 0.4)
+        new_pad = replace(pad, shape=shape, width=w, height=h, diameter=min(w, h), radius=0.0)
+        updated = update_part_pad(self.editor.board, part.id, pad.number, new_pad, apply_all=False)
+        if updated is not None and self.editor.commit(updated, f"Pad {part.ref}.{pad.number} biçimi: {shape}"):
+            self.editor.view.selection = ("pad", (part.id, pad.number))
+            updated_part = next((p for p in self.editor.board.parts if p.id == part.id), part)
+            updated_pad = next((p for p in updated_part.footprint.pads if p.number == pad.number), new_pad)
+            self.refresh(updated_part, {part.id}, selected_pad=updated_pad)
+            self.editor.view.viewport().update()
 
     def _populate_combo(self):
         part = getattr(self, "_current_part", None)
