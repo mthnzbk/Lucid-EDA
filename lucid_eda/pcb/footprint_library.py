@@ -115,7 +115,7 @@ def _pad(entry):
     number, kind, shape = entry[1:4]
     if kind not in {"smd", "thru_hole", "np_thru_hole"}:
         raise ValueError(f"Pad türü desteklenmiyor · {kind}")
-    if shape not in {"circle", "rect", "oval", "roundrect"}:
+    if shape not in {"circle", "rect", "oval", "roundrect", "square", "hexagon"}:
         raise ValueError(f"Pad biçimi desteklenmiyor · {shape}")
     if children(entry, "chamfer") or children(entry, "padstack"):
         raise ValueError("Pahlı ve katmana özel pad geometrisi desteklenmiyor.")

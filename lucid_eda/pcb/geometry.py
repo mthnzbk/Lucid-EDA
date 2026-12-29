@@ -43,7 +43,7 @@ def _pcb_copper(board: Board) -> tuple[list[_Copper], dict[PadRef, tuple[Point, 
             angle = part.rotation + pad.angle
             width, height = pad_dimensions(pad)
             rect = None
-            if pad.shape in {"rect", "roundrect"}:
+            if pad.shape in {"rect", "roundrect", "square"}:
                 if angle % 180:
                     width, height = height, width
                 radius = pad.radius

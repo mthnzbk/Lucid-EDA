@@ -41,6 +41,7 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         self.marked_point = None
         self.measure_start = None
         self.measure_end = None
+        self.outline_draft = []
         self.pad_nets = {}
         self.airwires = ()
         self.issue_points = ()
@@ -81,9 +82,12 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
         self.fill_cache.clear()
         if self.selection:
             kind, value = self.selection
-            valid = (any(part.id == value for part in self.board.parts) if kind == "part" else
-                     value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes,
-                               "silk": self.board.silk, "graphic": self.board.graphics}[kind])
+            if kind == "pad":
+                valid = any(p.id == value[0] and any(pd.number == value[1] for pd in p.footprint.pads) for p in self.board.parts)
+            else:
+                valid = (any(part.id == value for part in self.board.parts) if kind == "part" else
+                         value in {"track": self.board.tracks, "via": self.board.vias, "hole": self.board.holes,
+                                   "silk": self.board.silk, "graphic": self.board.graphics}[kind])
             if not valid:
                 self.selection = None
         self.multi_parts = {pid for pid in self.multi_parts if any(p.id == pid for p in self.board.parts)}
@@ -160,6 +164,18 @@ class PcbView(PcbRenderMixin, PcbInteractionMixin, QGraphicsView):
             track, projected = hit
             return CopperHit(projected, track.net)
         return None
+
+    def pad_at(self, point):
+        vis = getattr(self.editor, "layer_vis", {})
+        best = None
+        for part in reversed(self.board.parts):
+            for pad in part.footprint.pads:
+                if not any(vis.get(side, True) for side in self.pad_layers(pad)):
+                    continue
+                d = pad_distance(part, pad, point)
+                if d <= 0.12 and (best is None or d < best[0]):
+                    best = d, (part, pad)
+        return best[1] if best is not None else None
 
     def part_at(self, point):
         for part in reversed(self.board.parts):

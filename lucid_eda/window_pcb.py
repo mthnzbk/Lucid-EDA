@@ -19,12 +19,14 @@ class WindowPcbMixin:
         pcb_menu.addAction("Şemadan güncelle", self.sync_pcb)
         pcb_menu.addAction("Seçili parçayı 3B görünümde aç", self.focus_selected_3d)
         pcb_menu.addAction("Kart sınırı, bakır ve üretim ayarları…", self.edit_board_settings)
+        pcb_menu.addAction("Kart şekli seç (Dikdörtgen / Daire / Çokgen)…", self.choose_board_shape)
         pcb_menu.addAction("Kart sınırını DXF / SVG'den içe aktar…", self.import_board_outline)
         pcb_menu.addAction("Diferansiyel çift paralel yönlendir…", self.route_differential_pair)
         pcb_menu.addAction("Diferansiyel çift uzunluğunu eşle…", self.tune_differential_pair)
         pcb_menu.addAction("Pad-yol gözyaşı (Teardrop) ekle", self.apply_pcb_teardrops)
         pcb_menu.addAction("Üretim ZIP’i dışa aktar…", self.export_pcb)
-        pcb_menu.addAction("Panelize ve Üretici Paketi (JLCPCB / PCBWay)…", self.export_manufacturer_pack)
+        pcb_menu.addAction("Panelize ve Üretici Paketi (JLCPCB / PCBWay)…", lambda: self.export_manufacturer_pack(0))
+        pcb_menu.addAction("Çoklu Tasarım Paneli (Multi-Design)…", lambda: self.export_manufacturer_pack(1))
         pcb_menu.addAction("Gerber ve delik önizlemesi…", self.open_cam_viewer)
 
     def switch_design_tab(self, index):
@@ -311,9 +313,21 @@ class WindowPcbMixin:
         else:
             self.pcb.hint("Eklenecek yeni teardrop bulunamadı.")
 
-    def export_manufacturer_pack(self):
+    def choose_board_shape(self):
+        from .pcb.board_shapes import BoardShapeDialog
+
+        if self.pcb_error:
+            QMessageBox.warning(self, "PCB bölümü açılamadı", self.pcb_error)
+            return
+        self.tabs.setCurrentWidget(self.pcb)
+        dlg = BoardShapeDialog(self, self.pcb.board)
+        if dlg.exec():
+            if self.pcb.commit(dlg.result_board(), "Kart şeklini değiştir"):
+                self.pcb.hint("Kart şekli güncellendi.")
+
+    def export_manufacturer_pack(self, initial_tab: int = 0):
         from .pcb.panel_dialog import ManufacturerPackDialog
-        from .pcb.panelize import write_manufacturer_pack
+        from .pcb.panelize import write_manufacturer_pack, write_multi_design_pack
 
         try:
             network = self.pcb_network()
@@ -322,8 +336,19 @@ class WindowPcbMixin:
         except ValueError as error:
             QMessageBox.warning(self, "Üretici paketi oluşturulamadı", str(error))
             return
-        dlg = ManufacturerPackDialog(self, self.pcb.board)
+        dlg = ManufacturerPackDialog(self, self.pcb.board, initial_tab=initial_tab)
         if not dlg.exec():
+            return
+        if dlg.preview_requested:
+            try:
+                panel = dlg.build_preview_board()
+            except ValueError as error:
+                QMessageBox.warning(self, "Panel oluşturulamadı", str(error))
+                return
+            self.tabs.setCurrentWidget(self.pcb)
+            if self.pcb.commit(panel, "Panel önizlemesi"):
+                self.pcb.view.fit()
+                self.pcb.hint("Panel PCB görünümüne yüklendi (geri almak için Ctrl+Z).")
             return
         vendor = dlg.vendor.currentData()
         suggested = str(self.path.with_name(f"{self.path.stem}-{vendor}.zip")) if self.path else f"baski-devre-{vendor}.zip"
@@ -334,13 +359,21 @@ class WindowPcbMixin:
         if path.suffix.lower() != ".zip":
             path = path.with_suffix(".zip")
         try:
-            info = write_manufacturer_pack(
-                path, self.pcb.board, network=network, variant=self.project.active_variant,
-                vendor=vendor, cols=dlg.cols.value(), rows=dlg.rows.value(),
-                spacing=dlg.spacing.value(), method=dlg.method.currentData(),
-            )
+            if dlg.is_multi_design():
+                info = write_multi_design_pack(
+                    path, [b for _, b in dlg.designs], vendor=vendor,
+                    spacing=dlg.spacing_mm(), method=dlg.multi_method.currentData(), rail_width=dlg.rail_mm(),
+                )
+                msg = f"{vendor.upper()} çoklu tasarım paketi kaydedildi ({info['designs']} kart, {info['files']} dosya)."
+            else:
+                info = write_manufacturer_pack(
+                    path, self.pcb.board, network=network, variant=self.project.active_variant,
+                    vendor=vendor, cols=dlg.cols.value(), rows=dlg.rows.value(),
+                    spacing=dlg.spacing_mm(), method=dlg.method.currentData(), rail_width=dlg.rail_mm(),
+                )
+                msg = f"{vendor.upper()} paketi kaydedildi ({info['cols']}×{info['rows']} panel, {info['files']} dosya)."
         except (OSError, ValueError) as error:
             QMessageBox.warning(self, "Üretici paketi oluşturulamadı", str(error))
             return
-        self.statusBar().showMessage(f"{vendor.upper()} paketi kaydedildi ({info['cols']}×{info['rows']} panel, {info['files']} dosya).", 6000)
+        self.statusBar().showMessage(msg, 6000)
 

@@ -3,3 +3,5 @@
 * hem şema, hem pcb ye mm/inç desteği(zaten mm varsayılan)
 * multi-design panelization
 * pcb kılıf pad tipi desteği. kare, daire ve altıgen.
+* çiplere hex kodu eklemek için yol varsa bulamıyorum(simulasyon için). sahnedeki çipe çift veya sağ tık ile contextmenü aracılığı ile hex kodu ekleyebilelim(contextmenu de neler olabilir sen düşün.).
+* ekli tüm çipler için simulasyon desteği ekle.

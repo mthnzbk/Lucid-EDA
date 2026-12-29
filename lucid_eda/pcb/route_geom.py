@@ -66,7 +66,7 @@ def pad_span(part, pad, *, drill=False):
     if pad.shape == "oval":
         radius = min(width, height) / 2
         reach = abs(width - height) / 2
-    elif pad.shape in {"rect", "roundrect"}:
+    elif pad.shape in {"rect", "roundrect", "square"}:
         # A capsule enclosing the corners stays narrow enough for adjacent leads.
         radius = min(width, height) / sqrt(2)
         reach = abs(width - height) / 2

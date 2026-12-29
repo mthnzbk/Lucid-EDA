@@ -3,6 +3,8 @@ from math import hypot
 
 from PySide6.QtCore import Qt
 
+from ..i18n import format_length, format_pcb_coords
+
 from .autorouter import ObstacleMap, compact, copper_rules
 from .editor_helpers import (
     ACTIVE_LAYER, Attachment, Drag, Route, pad_distance, segment_projection, track_length_axis,
@@ -116,8 +118,22 @@ class PcbInteractionMixin:
         self.viewport().setToolTip("")
         self.viewport().update()
 
-    def select_at(self, point, *, shift=False):
+    def select_at(self, point, *, shift=False, ctrl=False):
         self.marked_point = None
+        hit_pad = self.pad_at(point)
+        if hit_pad is not None and (
+            ctrl
+            or (self.selection == ("part", hit_pad[0].id))
+            or (self.selection and self.selection[0] == "pad" and self.selection[1][0] == hit_pad[0].id)
+        ):
+            part, pad = hit_pad
+            self.multi_parts = {part.id}
+            self.selection = ("pad", (part.id, pad.number))
+            self.drag = None
+            self.editor.hint(f"{part.ref}.{pad.number} · {pad.shape} · Çift tıkla veya sağ tıkla düzenle")
+            self.editor.part_selected.emit(part)
+            self.editor.part_tools.refresh(part, self.multi_parts, selected_pad=pad)
+            return
         hole = self.hole_at(point)
         part = self.part_at(point) if hole is None else None
         if shift and part is not None:
@@ -166,7 +182,7 @@ class PcbInteractionMixin:
                 segment = min(enumerate(zip(track.points, track.points[1:])),
                               key=lambda entry: segment_projection(point, *entry[1])[1])[0]
                 self.drag = Drag("segment", track, point, segment)
-            self.editor.hint(f"{track.net} · {ACTIVE_LAYER[track.layer]} · {track.width:.2f} mm · Köşe veya yol parçasını sürükleyin.")
+            self.editor.hint(f"{track.net} · {ACTIVE_LAYER[track.layer]} · {format_length(track.width)} · Köşe veya yol parçasını sürükleyin.")
             if track.locked:
                 self.drag = None
         else:
@@ -240,6 +256,12 @@ class PcbInteractionMixin:
             self.cancel_drag()
         elif event.button() == Qt.MouseButton.RightButton and self.editor.mode == "hole":
             self.editor.set_mode("select")
+        elif event.button() == Qt.MouseButton.RightButton and self.editor.mode == "outline":
+            if len(self.outline_draft) >= 3:
+                self._commit_outline_draft()
+            else:
+                self.outline_draft.clear()
+                self.editor.set_mode("select")
         elif event.button() == Qt.MouseButton.RightButton and self.editor.mode == "measure":
             if self.measure_start is not None:
                 self.measure_start = self.measure_end = None
@@ -249,18 +271,29 @@ class PcbInteractionMixin:
             point = self.scene_point(event)
             self.pointer = point
             if self.editor.mode == "select":
-                self.select_at(point, shift=bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+                self.select_at(
+                    point,
+                    shift=bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier),
+                    ctrl=bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier),
+                )
             elif self.editor.mode == "hole":
                 self.put_hole(point)
+            elif self.editor.mode == "outline":
+                pt = self.snap(point)
+                if len(self.outline_draft) >= 3 and hypot(pt[0] - self.outline_draft[0][0], pt[1] - self.outline_draft[0][1]) <= 1.5:
+                    self._commit_outline_draft()
+                elif not self.outline_draft or pt != self.outline_draft[-1]:
+                    self.outline_draft.append(pt)
+                    self.editor.hint(f"Sınır köşesi #{len(self.outline_draft)}: {format_pcb_coords(pt[0], pt[1])} (kapatmak için başlangıca veya sağ tuşa tıkla)")
             elif self.editor.mode == "measure":
                 pt = self.snap(point)
                 if self.measure_start is None or self.measure_end is not None:
                     self.measure_start, self.measure_end = pt, None
-                    self.editor.hint(f"Ölçüm başlangıcı: {pt[0]:.2f}, {pt[1]:.2f} mm")
+                    self.editor.hint(f"Ölçüm başlangıcı: {format_pcb_coords(pt[0], pt[1])}")
                 else:
                     self.measure_end = pt
                     dx, dy = pt[0] - self.measure_start[0], pt[1] - self.measure_start[1]
-                    self.editor.hint(f"Ölçüm: {hypot(dx, dy):.2f} mm (ΔX={dx:.2f}, ΔY={dy:.2f} mm)")
+                    self.editor.hint(f"Ölçüm: {format_length(hypot(dx, dy))} (ΔX={format_length(dx)}, ΔY={format_length(dy)})")
             elif self.inside_board(point):
                 if self.editor.mode == "route":
                     self.route_click(point)
@@ -271,6 +304,59 @@ class PcbInteractionMixin:
             return
         event.accept()
         self.viewport().update()
+
+    def _commit_outline_draft(self):
+        from .schema import _valid_polygon
+        pts = list(self.outline_draft)
+        self.outline_draft.clear()
+        if len(pts) < 3:
+            self.editor.set_mode("select")
+            return
+        min_x, min_y = min(x for x, _ in pts), min(y for _, y in pts)
+        max_x, max_y = max(x for x, _ in pts), max(y for _, y in pts)
+        norm = tuple((round(x - min_x, 3), round(y - min_y, 3)) for x, y in pts)
+        w, h = round(max_x - min_x, 3), round(max_y - min_y, 3)
+        if w < 1.0 or h < 1.0 or not _valid_polygon(norm):
+            self.editor.hint("Geçersiz çokgen sınırı; kendini kesmeyen en az 3 köşe seçin.")
+            self.editor.set_mode("select")
+            return
+        self.editor.commit(replace(self.board, width=w, height=h, outline=norm), "Özel çokgen kart sınırı")
+        self.editor.set_mode("select")
+
+    def mouseDoubleClickEvent(self, event):
+        if self.editor.mode == "select" and event.button() == Qt.MouseButton.LeftButton:
+            if hit := self.pad_at(self.scene_point(event)):
+                part, pad = hit
+                self.selection = ("pad", (part.id, pad.number))
+                self.editor.edit_selected_pad(part, pad.number)
+                event.accept()
+                return
+        super().mouseDoubleClickEvent(event)
+
+    def contextMenuEvent(self, event):
+        if self.editor.mode == "select" and self.route is None and self.drag is None:
+            if hit := self.pad_at(self.scene_point(event)):
+                from PySide6.QtWidgets import QMenu
+                from .pad_dialog import update_part_pad
+                part, pad = hit
+                self.selection = ("pad", (part.id, pad.number))
+                self.editor.part_tools.refresh(part, {part.id}, selected_pad=pad)
+                menu = QMenu(self)
+                menu.addAction(f"Pad {pad.number} Düzenle…", lambda: self.editor.edit_selected_pad(part, pad.number))
+                menu.addSeparator()
+                for label, shape in (("Daire", "circle"), ("Kare", "square"), ("Altıgen", "hexagon"), ("Dikdörtgen", "rect"), ("Oval", "oval")):
+                    def _apply_shape(_checked=False, s=shape):
+                        w = max(pad.width, pad.diameter, 0.4)
+                        h = w if s in {"circle", "square", "hexagon"} else max(pad.height, pad.diameter, 0.4)
+                        new_pad = replace(pad, shape=s, width=w, height=h, diameter=min(w, h), radius=0.0)
+                        updated = update_part_pad(self.board, part.id, pad.number, new_pad, apply_all=False)
+                        if updated is not None:
+                            self.editor.commit(updated, f"Pad {part.ref}.{pad.number} biçimi: {s}")
+                    menu.addAction(label, _apply_shape)
+                menu.exec(event.globalPos())
+                event.accept()
+                return
+        super().contextMenuEvent(event)
 
     def mouseMoveEvent(self, event):
         if self.pan_position is not None:
@@ -332,6 +418,24 @@ class PcbInteractionMixin:
         self.pointer = None
         self.viewport().update()
         super().leaveEvent(event)
+
+    def _commit_outline_draft(self):
+        from .schema import _valid_polygon
+        pts = list(self.outline_draft)
+        self.outline_draft.clear()
+        if len(pts) < 3:
+            self.editor.set_mode("select")
+            return
+        min_x, min_y = min(x for x, _ in pts), min(y for _, y in pts)
+        max_x, max_y = max(x for x, _ in pts), max(y for _, y in pts)
+        norm = tuple((round(x - min_x, 3), round(y - min_y, 3)) for x, y in pts)
+        w, h = round(max_x - min_x, 3), round(max_y - min_y, 3)
+        if w < 1.0 or h < 1.0 or not _valid_polygon(norm):
+            self.editor.hint("Geçersiz çokgen sınırı; kendini kesmeyen en az 3 köşe seçin.")
+            self.editor.set_mode("select")
+            return
+        self.editor.commit(replace(self.board, width=w, height=h, outline=norm), "Özel çokgen kart sınırı")
+        self.editor.set_mode("select")
 
     def mouseDoubleClickEvent(self, event):
         if self.editor.mode == "select" and event.button() == Qt.MouseButton.LeftButton:

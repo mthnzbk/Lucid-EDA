@@ -33,6 +33,8 @@ class AdvancedTools(HierarchyTools):
         self.interface_refresh = QTimer(self)
         self.interface_refresh.setSingleShot(True)
         self.interface_refresh.timeout.connect(self.refresh_module_interfaces)
+        if hasattr(self, "scene") and hasattr(self.scene, "hex_load_requested"):
+            self.scene.hex_load_requested.connect(self.load_component_hex)
 
     def build_advanced_actions(self, file_menu, edit_menu, schematic_menu, pages):
         file_menu.addAction("Başka projeyle karşılaştır…", self.compare_project)
@@ -397,3 +399,40 @@ class AdvancedTools(HierarchyTools):
             additions[f"user_{uuid4().hex[:24]}"] = symbol
         if additions and self.store_symbols(additions):
             self.statusBar().showMessage(f"{len(additions)} KiCad sembolü eklendi.", 4500)
+
+    def load_component_hex(self, ref: str):
+        from pathlib import Path
+        from .schematic.context_menu import choose_and_read_hex
+        part = self.scene.schematic.components.get(ref)
+        if part is None:
+            return
+        picked = choose_and_read_hex(self, part.kind, part.options.firmware_path)
+        if picked is None:
+            return
+        path_str, hex_text = picked
+        self.scene.update_component_options(ref, replace(part.options, firmware_path=path_str, firmware_hex=hex_text), "HEX yazılımı yükle")
+        self.refresh()
+        self.statusBar().showMessage(f"{ref} için HEX yüklendi: {Path(path_str).name}", 5000)
+
+    def clear_component_hex(self, ref: str):
+        part = self.scene.schematic.components.get(ref)
+        if part is None:
+            return
+        self.scene.update_component_options(ref, replace(part.options, firmware_path="", firmware_hex=""), "HEX yazılımını temizle")
+        self.refresh()
+        self.statusBar().showMessage(f"{ref} HEX yazılımı temizlendi.", 4000)
+
+    def edit_component_fw_script(self, ref: str):
+        part = self.scene.schematic.components.get(ref)
+        if part is None:
+            return
+        existing = next(((k, n) for k, n in self.scene.schematic.notes.items() if n.text.strip().upper().startswith(f"FW {ref.upper()}")), None)
+        default_text = existing[1].text if existing else f"FW {ref}\npinMode(2, INPUT_PULLUP);\nanalogWrite(5, 128);"
+        text, ok = QInputDialog.getMultiLineText(self, f"FW Betiği — {ref}", "Simülasyon yazılımı:", default_text)
+        if not ok or not text.strip():
+            return
+        if existing:
+            self.scene.edit_note(existing[0], text)
+        else:
+            self.scene.add_note_at((part.position[0] + 120, part.position[1] - 40), text)
+        self.refresh()

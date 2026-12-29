@@ -1,4 +1,4 @@
-from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QGraphicsView
 
@@ -7,6 +7,8 @@ from .quick_add import SYMBOL_MIME
 
 
 class SchematicView(QGraphicsView):
+    cursor_moved = Signal(float, float)
+
     def __init__(self, scene, parent=None):
         super().__init__(scene, parent)
         self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
@@ -72,6 +74,8 @@ class SchematicView(QGraphicsView):
             event.accept()
             return
         super().mouseMoveEvent(event)
+        pt = self.mapToScene(event.position().toPoint())
+        self.cursor_moved.emit(pt.x(), pt.y())
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.MiddleButton:

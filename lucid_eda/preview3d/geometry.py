@@ -141,8 +141,14 @@ def pad_geometry(part, pad):
     x, y = pcb_model.pad_position(part, pad)
     width, height = pcb_model.pad_dimensions(pad)
     angle = part.rotation + pad.angle
-    if pad.shape == "rect":
+    if pad.shape in {"rect", "square"}:
         copper = rectangle(x, y, width, height, angle)
+    elif pad.shape == "hexagon":
+        rad = radians(angle)
+        cr, sr = cos(rad), sin(rad)
+        rx, ry = width / 2, height / 2
+        copper = tuple((x + cr * (rx * cos(tau * i / 6)) - sr * (ry * sin(tau * i / 6)),
+                        y + sr * (rx * cos(tau * i / 6)) + cr * (ry * sin(tau * i / 6))) for i in range(6))
     elif pad.shape == "roundrect":
         copper = rounded_rectangle(x, y, width, height, pad.radius, angle)
     else:

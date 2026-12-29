@@ -16,7 +16,14 @@ from .model import Footprint, LAYERS, MechanicalHole, PadSpec, hole_span, pad_di
 
 
 PAD_TYPES = {"THT": LAYERS, "SMD üst": ("F.Cu",), "SMD alt": ("B.Cu",)}
-PAD_SHAPES = {"Daire": "circle", "Dikdörtgen": "rect", "Oval": "oval", "Yuvarlak köşe": "roundrect"}
+PAD_SHAPES = {
+    "Daire": "circle",
+    "Kare": "square",
+    "Altıgen": "hexagon",
+    "Dikdörtgen": "rect",
+    "Oval": "oval",
+    "Yuvarlak köşe": "roundrect",
+}
 ANGLES = {str(angle): angle for angle in (0, 90, 180, 270)}
 
 
@@ -68,8 +75,16 @@ class FootprintPreview(QWidget):
             painter.setBrush(QColor("#e6a555" if "F.Cu" in pad.layers else "#70b1dc"))
             if pad.shape == "circle":
                 painter.drawEllipse(pad_rect)
-            elif pad.shape == "rect":
+            elif pad.shape in {"rect", "square"}:
                 painter.drawRect(pad_rect)
+            elif pad.shape == "hexagon":
+                from math import cos, pi, sin
+                from PySide6.QtCore import QPointF
+                from PySide6.QtGui import QPolygonF
+                rx, ry = width / 2, height / 2
+                painter.drawPolygon(QPolygonF([
+                    QPointF(rx * cos(i * pi / 3), ry * sin(i * pi / 3)) for i in range(6)
+                ]))
             else:
                 radius = pad.radius * scale if pad.shape == "roundrect" else min(width, height) / 2
                 painter.drawRoundedRect(pad_rect, radius, radius)

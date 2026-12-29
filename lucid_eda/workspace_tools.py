@@ -99,6 +99,7 @@ class WorkspaceTools(InspectorTools, SymbolToolsMixin, AdvancedTools):
         frame = view_menu.addAction("Pafta çerçevesi ve başlık bloğu", self.toggle_title_block)
         frame.setCheckable(True)
         frame.setChecked(self.show_title_block)
+        self.build_view_language_unit_menus(view_menu)
         schematic_menu.addSeparator()
         schematic_menu.addAction("Özel sembolü düzenle…", self.edit_symbol)
         schematic_menu.addAction("Projedeki sembolü kütüphaneye al…", self.collect_project_symbol)

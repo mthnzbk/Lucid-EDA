@@ -9,8 +9,10 @@ from .display_simulation import DisplayTrace, led_connections
 from .firmware import GpioDrive, compile_firmware, firmware_notes
 from .library import BOARD_TITLES, DISPLAY_ART
 from .logic_simulation import LOGIC_KINDS, compile_logic
+from .mcu_sim_registry import get_mcu_sim_profile
 from .model import SCHEMATIC_MARKERS, Endpoint
 from .network import Network, readable_path
+from .sim_chips import build_generic_ic_elements, build_mcu_simulation
 from .sim_extra import (
     EXTRA_KINDS, build_extra_elements, next_ne555_states, stamp_extra_linear, stamp_extra_nonlinear,
 )
@@ -55,8 +57,9 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                 ref = match[1].upper()
                 if ref in bundled_avr:
                     raise ValueError(f"{ref} için birden fazla FWHEX notu var.")
-                if ref not in sheet.components or sheet.components[ref].kind != "uno":
-                    raise ValueError(f"FWHEX {ref} için bu sayfada Uno R3 bulunamadı.")
+                comp = sheet.components.get(ref)
+                if comp is None or get_mcu_sim_profile(comp.kind, sheet.symbol(comp.kind).name) is None:
+                    raise ValueError(f"FWHEX {ref} için bu sayfada uygun bir mikrodenetleyici/kart bulunamadı.")
                 bundled_avr[ref] = payload
         for part in sheet.components.values():
             if (
@@ -66,38 +69,22 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
             ):
                 continue
             name = f"{readable_path(path)} · {part.ref}"
+            symbol = sheet.symbol(part.kind)
             flash = avr_images.get((path, part.ref))
-            if flash is None and part.ref in bundled_avr:
-                flash = read_hex(bundled_avr[part.ref])
-            if flash is not None or part.ref in scripts:
-                symbol = sheet.symbol(part.kind)
-                program = compile_firmware(part.ref, scripts[part.ref], symbol=symbol) if flash is None else None
-                ground_keys = ("GND_POWER_1", "GND_POWER_2", "GND_DIGITAL", "GND", "GND1", "VSS", "VSS1", "EP/GND")
-                ground = next((Endpoint(part.ref, key) for key in ground_keys if Endpoint(part.ref, key) in wired), None)
-                if ground is None:
-                    ground = next(
-                        (Endpoint(part.ref, p.key) for p in symbol.pins
-                         if Endpoint(part.ref, p.key) in wired and ("GND" in p.label.upper() or "VSS" in p.label.upper())),
-                        None,
-                    )
-                if ground is None:
-                    raise ValueError(f"{part.ref} yazılımı için GND/VSS pinini bağlayın.")
-                read_pins = {action.when[0] for action in program.actions if action.when is not None} if program else set()
-                ports = {}
-                for pin in program.pins if program else AVR_PINS:
-                    terminal = Endpoint(part.ref, pin)
-                    if terminal in wired or pin in read_pins:
-                        nodes = indices[(path, terminal)], indices[(path, ground)]
-                        port = Element(f"{name} · {pin}", "firmware_gpio", nodes, ())
-                        elements.append(port)
-                        ports[pin] = port
-                        gpio_drives[port] = GpioDrive("INPUT"), 0.
-                        gpio_history[port] = []
-                if program is not None:
-                    firmware_actions.extend((action, ports) for action in program.actions if action.pin in ports)
-                else:
-                    avr_programs.append((UnoCpu(flash), ports))
-                continue
+            hex_text = bundled_avr.get(part.ref) or (part.options.firmware_hex or None)
+            if not hex_text and part.options.firmware_path:
+                from pathlib import Path
+                p = Path(part.options.firmware_path)
+                if p.is_file():
+                    hex_text = p.read_text(encoding="utf-8", errors="replace")
+            if get_mcu_sim_profile(part.kind, symbol.name) is not None or flash is not None or part.ref in scripts or hex_text is not None:
+                if build_mcu_simulation(
+                    part, path, symbol, wired, indices, elements,
+                    script_body=scripts.get(part.ref), hex_text=hex_text, flash_bytes=flash,
+                    gpio_drives=gpio_drives, gpio_history=gpio_history,
+                    firmware_actions=firmware_actions, avr_programs=avr_programs, Element=Element,
+                ):
+                    continue
             if part.kind == "relay_spdt":
                 nominal, resistance = relay_parameters(part)
                 terminals = tuple(Endpoint(part.ref, key) for key in ("A1", "A2"))
@@ -141,15 +128,8 @@ def simulate(network: Network, duration: float, steps: int, variant="", avr_imag
                 build_extra_elements(part, path, name, wired, indices, elements, opamps, regs, timers)
                 continue
             if part.kind not in SUPPORTED:
-                label = sheet.symbol(part.kind).name
-                if part.kind == "uno":
-                    detail = ("Uno kartını çalıştırmak için nota `FW A1` biçiminde yazılım ekleyin veya "
-                              "Intel HEX dosyanızı `FWHEX A1` notuyla ya da HEX yükleme düğmesiyle bağlayın.")
-                elif part.kind in BOARD_TITLES:
-                    detail = "Bu kartın işlemci modeli henüz simülasyona dahil değil."
-                else:
-                    detail = "Bu bileşen türü henüz simülasyona dahil değil."
-                raise ValueError(f"Simülasyon modeli bulunamadı · {readable_path(path)} / {part.ref} ({label}). {detail}")
+                build_generic_ic_elements(part, path, sheet.symbol(part.kind), wired, indices, elements, Element)
+                continue
             if part.kind in MOSFETS:
                 keys = ("D", "S", "G")
             elif part.kind in BIPOLAR:

@@ -85,11 +85,17 @@ def read_part_options(fields) -> PartOptions:
     if not isinstance(fields, dict):
         raise ValueError("Geçersiz bileşen seçenekleri.")
     strings = {
-        key: fields[key] for key in ("scope", "direction", "source", "expected", "condition", "package", "package_ref", "unit")
+        key: fields[key] for key in ("scope", "direction", "source", "expected", "condition", "package", "package_ref", "unit", "firmware_path")
         if key in fields
     }
-    if any(not isinstance(value, str) or len(value) > 240 for value in strings.values()):
+    max_len = {"firmware_path": 1024}
+    if any(not isinstance(value, str) or len(value) > max_len.get(key, 240) for key, value in strings.items()):
         raise ValueError("Geçersiz bileşen seçeneği.")
+    firmware_hex = fields.get("firmware_hex", "")
+    if not isinstance(firmware_hex, str) or len(firmware_hex) > 200_000:
+        raise ValueError("Geçersiz bileşen firmware verisi.")
+    if "firmware_hex" in fields:
+        strings["firmware_hex"] = firmware_hex
     if strings.get("scope", "global") not in ("global", "local") or strings.get("direction", "bidirectional") not in (
         "input", "output", "bidirectional",
     ):

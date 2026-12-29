@@ -164,13 +164,23 @@ class WindowProjectMixin:
         self.install_project(PROJECT_TEMPLATES[choice](), choice)
 
     def apply_saved_preferences(self):
+        from PySide6.QtWidgets import QApplication
+        from .i18n import install_language, retranslate_widget_tree, set_display_unit
         from .ui_preferences import apply_shortcut_map, apply_theme, load_preferences
 
         prefs = load_preferences(self.data_folder)
         apply_theme(self, prefs["theme"])
         apply_shortcut_map(self, prefs["shortcuts"])
+        lang = install_language(QApplication.instance(), prefs.get("language", "en"))
+        unit = set_display_unit(prefs.get("unit", "mm"))
+        retranslate_widget_tree(self, lang)
+        if hasattr(self, "apply_unit_preference"):
+            self.apply_unit_preference(unit)
+        self._sync_status_toggles()
 
     def open_preferences_dialog(self):
+        from PySide6.QtWidgets import QApplication
+        from .i18n import install_language, retranslate_widget_tree, set_display_unit
         from .ui_preferences import (
             PreferencesDialog, apply_shortcut_map, apply_theme, load_preferences, save_preferences,
         )
@@ -183,6 +193,95 @@ class WindowProjectMixin:
         save_preferences(self.data_folder, updated)
         apply_theme(self, updated["theme"])
         apply_shortcut_map(self, updated["shortcuts"])
+        lang = install_language(QApplication.instance(), updated.get("language", "en"))
+        unit = set_display_unit(updated.get("unit", "mm"))
+        retranslate_widget_tree(self, lang)
+        if hasattr(self, "apply_unit_preference"):
+            self.apply_unit_preference(unit)
+        self._sync_status_toggles()
+
+    def build_view_language_unit_menus(self, view_menu):
+        from PySide6.QtGui import QActionGroup
+        from .i18n import SUPPORTED_LANGUAGES, SUPPORTED_UNITS, current_language, current_unit
+
+        view_menu.addSeparator()
+        lang_menu = view_menu.addMenu("Dil / Language")
+        lang_group = QActionGroup(lang_menu)
+        for code, title in SUPPORTED_LANGUAGES:
+            act = lang_menu.addAction(title, lambda _c=False, c=code: self.switch_language(c))
+            act.setCheckable(True)
+            act.setChecked(code == current_language())
+            lang_group.addAction(act)
+        unit_menu = view_menu.addMenu("Ölçü birimi / Unit")
+        unit_group = QActionGroup(unit_menu)
+        for code, title in SUPPORTED_UNITS:
+            act = unit_menu.addAction(title, lambda _c=False, u=code: self.switch_unit(u))
+            act.setCheckable(True)
+            act.setChecked(code == current_unit())
+            unit_group.addAction(act)
+
+    def switch_language(self, lang: str):
+        from PySide6.QtWidgets import QApplication
+        from .i18n import install_language, retranslate_widget_tree
+        from .ui_preferences import load_preferences, save_preferences
+
+        prefs = load_preferences(self.data_folder)
+        prefs["language"] = install_language(QApplication.instance(), lang)
+        save_preferences(self.data_folder, prefs)
+        retranslate_widget_tree(self, prefs["language"])
+        self._sync_status_toggles()
+
+    def switch_unit(self, unit: str):
+        from .i18n import set_display_unit
+        from .ui_preferences import load_preferences, save_preferences
+
+        prefs = load_preferences(self.data_folder)
+        prefs["unit"] = set_display_unit(unit)
+        save_preferences(self.data_folder, prefs)
+        self.apply_unit_preference(prefs["unit"])
+        self._sync_status_toggles()
+
+    def _sync_status_toggles(self):
+        from .i18n import current_language, current_unit
+
+        if hasattr(self, "lang_toggle_btn"):
+            self.lang_toggle_btn.setText("TR" if current_language() == "tr" else "EN")
+        if hasattr(self, "unit_toggle_btn"):
+            self.unit_toggle_btn.setText(current_unit())
+
+    def setup_status_toggles(self):
+        from PySide6.QtWidgets import QPushButton
+        from .i18n import current_language, current_unit
+
+        self.lang_toggle_btn = QPushButton("TR" if current_language() == "tr" else "EN")
+        self.lang_toggle_btn.setFlat(True)
+        self.lang_toggle_btn.setToolTip("Dil / Language (EN / TR)")
+        self.lang_toggle_btn.clicked.connect(lambda: self.switch_language("en" if current_language() == "tr" else "tr"))
+        self.unit_toggle_btn = QPushButton(current_unit())
+        self.unit_toggle_btn.setFlat(True)
+        self.unit_toggle_btn.setToolTip("Ölçü birimi / Unit (mm / in)")
+        self.unit_toggle_btn.clicked.connect(lambda: self.switch_unit("in" if current_unit() == "mm" else "mm"))
+        self.statusBar().addPermanentWidget(self.lang_toggle_btn)
+        self.statusBar().addPermanentWidget(self.unit_toggle_btn)
+
+    def build_top_view_menu(self):
+        view_menu = self.menuBar().addMenu("Görünüm")
+        self.build_view_language_unit_menus(view_menu)
+        view_menu.addSeparator()
+        view_menu.addAction("Görünüm ve Kısayollar…", self.open_preferences_dialog)
+
+    def apply_unit_preference(self, unit: str):
+        from .pcb.unit_helpers import refresh_pcb_units
+
+        refresh_pcb_units(self.pcb, unit)
+        if hasattr(self, "refresh_counts"):
+            self.refresh_counts()
+
+    def update_schematic_coords(self, x_px: float, y_px: float):
+        from .i18n import format_schematic_coords
+
+        if hasattr(self, "coord_label"):
+            self.coord_label.setText(format_schematic_coords(x_px, y_px))
 
     def save(self):
         if self.path is None or self.path.suffix.lower() != project_file.EXTENSION:

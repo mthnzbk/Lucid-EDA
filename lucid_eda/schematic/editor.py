@@ -36,6 +36,7 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
     live_pot_adjusted = Signal(str, int)
     live_wire_probed = Signal(object)
     component_open_requested = Signal(str)
+    hex_load_requested = Signal(str)
     pcb_probe_requested = Signal(object)
     symbol_placed = Signal(str)
 
@@ -464,9 +465,17 @@ class SchematicScene(SceneRoutingMixin, QGraphicsScene):
             item = next((item for item in self.items(event.scenePos()) if isinstance(item, ComponentItem)), None)
             if item is not None and (item.component.kind in {"sheet_port", "bus"} or item.component.options.source):
                 self.component_open_requested.emit(item.component.ref)
-                event.accept()
-                return
+                event.accept(); return
+            from .context_menu import handle_component_double_click
+            if handle_component_double_click(self, item):
+                event.accept(); return
         super().mouseDoubleClickEvent(event)
+
+    def contextMenuEvent(self, event):
+        from .context_menu import handle_component_context_menu
+        if handle_component_context_menu(self, event, ComponentItem):
+            event.accept(); return
+        super().contextMenuEvent(event)
 
     def drawBackground(self, painter, rect):
         draw_schematic_background(

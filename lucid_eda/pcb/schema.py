@@ -177,6 +177,8 @@ class Board:
     layer_count: int = 2
     differential_pairs: tuple[DifferentialPair, ...] = ()
     graphics: tuple[SilkGraphic, ...] = ()
+    sub_outlines: tuple[tuple[Point, ...], ...] = ()
+    cut_lines: tuple[tuple[Point, Point], ...] = ()
 
 
 def copper_layers(board=None):
@@ -278,13 +280,13 @@ def validate_footprint(footprint: Footprint) -> None:
         if (not _label(pad.number) or pad.number in names or not _coordinates(pad.x, pad.y)
                 or not _dimensions(pad.diameter, minimum=.01)
                 or not _dimensions(pad.drill, pad.width, pad.height, pad.slot, pad.radius, minimum=0)
-                or pad.shape not in {"circle", "rect", "oval", "roundrect"} or not _angle(pad.angle)
+                or pad.shape not in {"circle", "rect", "oval", "roundrect", "square", "hexagon"} or not _angle(pad.angle)
                 or len(set(pad.layers)) != (len(LAYERS) if pad.drill else 1)
                 or len(pad.layers) != len(set(pad.layers)) or any(layer not in LAYERS for layer in pad.layers)):
             raise ValueError(f"Geçersiz PCB pad’i · {footprint.name}.{pad.number}")
         width, height = pad_dimensions(pad)
         if (pad.drill >= min(width, height) or (pad.slot and not 0 < pad.drill <= pad.slot < max(width, height))
-                or (pad.shape == "circle" and abs(width - height) > EPSILON)
+                or (pad.shape in {"circle", "square", "hexagon"} and abs(width - height) > EPSILON)
                 or (pad.shape == "roundrect" and not 0 < pad.radius <= min(width, height) / 2)
                 or (pad.shape != "roundrect" and pad.radius)):
             raise ValueError(f"Geçersiz PCB pad ölçüleri · {footprint.name}.{pad.number}")
@@ -436,6 +438,10 @@ def board_bytes(board: Board) -> bytes:
     data = asdict(board)
     if board.route_priorities is None:
         del data["route_priorities"]
+    if not board.sub_outlines:
+        data.pop("sub_outlines", None)
+    if not board.cut_lines:
+        data.pop("cut_lines", None)
     return plistlib.dumps({"version": FORMAT_VERSION, **data}, fmt=plistlib.FMT_BINARY)
 
 
@@ -476,6 +482,8 @@ def load_board(payload: bytes) -> Board:
             "differential_pairs": tuple(DifferentialPair(**pair) for pair in data.get("differential_pairs", ())),
             "graphics": tuple(SilkGraphic(**{**g, "rects": tuple(tuple(r) for r in g.get("rects", ()))})
                               for g in data.get("graphics", ())),
+            "sub_outlines": tuple(tuple(tuple(pt) for pt in poly) for poly in data.get("sub_outlines", ())),
+            "cut_lines": tuple((tuple(seg[0]), tuple(seg[1])) for seg in data.get("cut_lines", ())),
         })
         validate_board(board)
         return board

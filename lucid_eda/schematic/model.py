@@ -27,6 +27,8 @@ class PartOptions:
     package: str = ""
     package_ref: str = ""
     unit: str = ""
+    firmware_path: str = ""
+    firmware_hex: str = ""
 
 
 @dataclass

@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget,
 )
 
+from .i18n import tr
 from .pcb.connectivity import default_footprint
 from .reports import named_net
 from .schematic.graphics import ComponentItem, JunctionItem, WireItem
@@ -75,6 +76,10 @@ class PropertiesPanel(QFrame):
         self.footprint_details = QPushButton("PCB kılıfı ve pad eşlemesi…")
         self.footprint_details.clicked.connect(window.assign_footprint)
         comp_layout.addWidget(self.footprint_details)
+        self.hex_btn = QPushButton("HEX Yazılımı Yükle…")
+        self.hex_btn.clicked.connect(self._load_selected_hex)
+        comp_layout.addWidget(self.hex_btn)
+        self.hex_btn.hide()
         layout.addWidget(self.component_box)
 
         self.net_box = QWidget()
@@ -90,6 +95,11 @@ class PropertiesPanel(QFrame):
         self.net_box.hide()
         layout.addStretch()
 
+    def _load_selected_hex(self):
+        item = self.window.selected_component()
+        if item is not None and hasattr(self.window, "load_component_hex"):
+            self.window.load_component_hex(item.component.ref)
+
     def _split_selected_wire(self):
         wires = [item for item in self.window.scene.selectedItems() if isinstance(item, WireItem)]
         if len(wires) == 1:
@@ -99,9 +109,9 @@ class PropertiesPanel(QFrame):
         key = component.options.package or component.uid
         assigned = self.window.project.footprints.get(key)
         if assigned:
-            return f"Kılıf: {assigned[0]}"
+            return tr(f"Kılıf: {assigned[0]}")
         default = default_footprint(component.kind, symbol)
-        return f"Kılıf (varsayılan): {default[0]}" if default else "Kılıf atanmadı"
+        return tr(f"Kılıf (varsayılan): {default[0]}") if default else tr("Kılıf atanmadı")
 
     def refresh(self):
         scene = self.window.scene
@@ -125,6 +135,13 @@ class PropertiesPanel(QFrame):
             self.footprint_summary.setVisible(show_fp)
             if show_fp:
                 self.footprint_summary.setText(self._footprint_text(c, comp_item.symbol))
+            from .schematic.context_menu import is_programmable_chip
+            from pathlib import Path
+            prog = is_programmable_chip(c)
+            self.hex_btn.setVisible(prog)
+            if prog:
+                fname = Path(c.options.firmware_path).name if c.options.firmware_path else ""
+                self.hex_btn.setText(f"HEX Yazılımı Yükle… ({fname})" if fname else "HEX Yazılımı Yükle…")
             return
 
         endpoint = None
@@ -152,7 +169,7 @@ class PropertiesPanel(QFrame):
                 return
 
         self.net_box.hide()
-        self.selection.setText("Bileşen seç")
+        self.selection.setText(tr("Bileşen seç"))
         self.value.clear()
 
     def apply_fields(self):

@@ -55,6 +55,17 @@ def _stroke(start, end, diameter):
 
 def _aperture(name, size):
     width = size[0]
+    if name == "P":
+        from math import cos, pi, sin
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QPolygonF
+        sides = max(3, int(round(size[1])))
+        rot = (size[2] * pi / 180.0) if len(size) > 2 else 0.0
+        r = width / 2.0
+        shape = _path()
+        shape.addPolygon(QPolygonF([QPointF(r * cos(rot + 2 * pi * i / sides), r * sin(rot + 2 * pi * i / sides)) for i in range(sides)]))
+        shape.closeSubpath()
+        return shape
     height = width if name == "C" else size[1]
     if min(width, height) <= 0:
         raise ValueError("Apertür boyutu pozitif olmalı.")
@@ -178,7 +189,11 @@ def read_gerber(source, name="Gerber"):
             elif definition := re.fullmatch(r"ADD(\d+)([A-Za-z][\w.-]*)(?:,(.+))?", command):
                 number, aperture, raw = definition.groups()
                 size = tuple(_number(value) * unit for value in raw.split("X")) if raw else ()
-                if aperture in {"C", "R", "O"} and len(size) == (1 if aperture == "C" else 2):
+                if aperture == "P" and len(size) in (2, 3):
+                    sides = max(3, int(round(size[1] / unit)))
+                    rot = (size[2] / unit) if len(size) == 3 else 0.0
+                    apertures[number] = _aperture("P", (size[0], sides, rot)), None
+                elif aperture in {"C", "R", "O"} and len(size) == (1 if aperture == "C" else 2):
                     width = size[0] if aperture == "C" else None
                     apertures[number] = _aperture(aperture, size), width
                 elif aperture in macros and not size:

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QPushButton, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .board_shapes import BOARD_SHAPES, make_board_outline
 from .model import LAYERS, CopperPour, DifferentialPair, Keepout, ManufacturingRules, MechanicalHole, NetRule, SilkText, net_track_lengths, validate_board
 
 
@@ -96,6 +97,20 @@ class BoardSettingsDialog(QDialog):
         caption = QLabel(f"Kart sınırı köşeleri, X Y (mm). Boş bırakıldığında {board.width:g} × {board.height:g} mm dikdörtgen kullanılır.")
         caption.setWordWrap(True)
         outline_layout.addWidget(caption)
+        preset_row = QHBoxLayout()
+        from PySide6.QtWidgets import QMenu
+        shape_btn = QPushButton("Hazır şekil seç…")
+        shape_menu = QMenu(shape_btn)
+        for key, label in BOARD_SHAPES:
+            shape_menu.addAction(
+                label,
+                lambda _c=False, k=key: self.outline.setPlainText(point_text(make_board_outline(k, board.width, board.height, 5))),
+            )
+        shape_btn.setMenu(shape_menu)
+        preset_row.addWidget(QLabel("Hazır şekil:"))
+        preset_row.addWidget(shape_btn)
+        preset_row.addStretch()
+        outline_layout.addLayout(preset_row)
         self.outline = QPlainTextEdit(point_text(board.outline))
         self.outline.setAccessibleName("Kart sınırı köşeleri")
         self.outline.setPlaceholderText(f"0 0\n{board.width:g} 0\n{board.width:g} {board.height:g}\n0 {board.height:g}")

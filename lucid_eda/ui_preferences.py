@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from PySide6.QtCore import QLocale, QStandardPaths
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QKeySequenceEdit, QPushButton, QVBoxLayout,
@@ -49,12 +50,29 @@ QPushButton:hover { background-color: #e1e6ee; }
 """
 
 
+from .i18n import DEFAULT_LANGUAGE, DEFAULT_UNIT, SUPPORTED_LANGUAGES, SUPPORTED_UNITS
+
+def default_preferences_folder() -> Path:
+    folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+    return Path(folder) if folder else Path.home() / ".lucid_eda"
+
+
 def _prefs_file(folder: Path | None) -> Path | None:
     return (folder / "tercihler.json") if folder is not None else None
 
 
+def detect_initial_language() -> str:
+    sys_locale = QLocale.system().name().lower()
+    return "tr" if sys_locale.startswith("tr") else DEFAULT_LANGUAGE
+
+
 def load_preferences(folder: Path | None) -> dict:
-    base = {"theme": "varsayilan", "shortcuts": dict(DEFAULT_SHORTCUTS)}
+    base = {
+        "theme": "varsayilan",
+        "language": detect_initial_language(),
+        "unit": DEFAULT_UNIT,
+        "shortcuts": dict(DEFAULT_SHORTCUTS),
+    }
     path = _prefs_file(folder)
     if path is None or not path.is_file():
         return base
@@ -63,6 +81,10 @@ def load_preferences(folder: Path | None) -> dict:
         if isinstance(data, dict):
             if data.get("theme") in {"varsayilan", "koyu", "acik"}:
                 base["theme"] = data["theme"]
+            if data.get("language") in {"en", "tr"}:
+                base["language"] = data["language"]
+            if data.get("unit") in {"mm", "in"}:
+                base["unit"] = data["unit"]
             if isinstance(data.get("shortcuts"), dict):
                 for k in DEFAULT_SHORTCUTS:
                     if isinstance(data["shortcuts"].get(k), str) and data["shortcuts"][k].strip():
@@ -117,6 +139,22 @@ class PreferencesDialog(QDialog):
             self.theme.setCurrentIndex(idx)
         form.addRow("Görünüm teması", self.theme)
 
+        self.language = QComboBox()
+        for code, label in SUPPORTED_LANGUAGES:
+            self.language.addItem(label, code)
+        lang_idx = self.language.findData(prefs.get("language", DEFAULT_LANGUAGE))
+        if lang_idx >= 0:
+            self.language.setCurrentIndex(lang_idx)
+        form.addRow("Dil / Language", self.language)
+
+        self.unit = QComboBox()
+        for code, label in SUPPORTED_UNITS:
+            self.unit.addItem(label, code)
+        unit_idx = self.unit.findData(prefs.get("unit", DEFAULT_UNIT))
+        if unit_idx >= 0:
+            self.unit.setCurrentIndex(unit_idx)
+        form.addRow("Ölçü birimi / Unit", self.unit)
+
         self.edits: dict[str, QKeySequenceEdit] = {}
         cur_sc = prefs.get("shortcuts", DEFAULT_SHORTCUTS)
         for key, label in SHORTCUT_LABELS:
@@ -145,6 +183,8 @@ class PreferencesDialog(QDialog):
     def result_preferences(self) -> dict:
         return {
             "theme": self.theme.currentData(),
+            "language": self.language.currentData() or DEFAULT_LANGUAGE,
+            "unit": self.unit.currentData() or DEFAULT_UNIT,
             "shortcuts": {
                 key: (edit.keySequence().toString() or DEFAULT_SHORTCUTS[key])
                 for key, edit in self.edits.items()

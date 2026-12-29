@@ -54,7 +54,14 @@ class PadEditDialog(QDialog):
                 self.pad_picker.setCurrentIndex(idx)
 
         self.shape = QComboBox()
-        for label, key in (("Dikdörtgen", "rect"), ("Daire", "circle"), ("Oval", "oval"), ("Yuvarlatılmış", "roundrect")):
+        for label, key in (
+            ("Dikdörtgen", "rect"),
+            ("Kare", "square"),
+            ("Daire", "circle"),
+            ("Altıgen", "hexagon"),
+            ("Oval", "oval"),
+            ("Yuvarlatılmış", "roundrect"),
+        ):
             self.shape.addItem(label, key)
 
         self.layer_combo = QComboBox()
@@ -126,7 +133,7 @@ class PadEditDialog(QDialog):
         orig = next(p for p in self.part.footprint.pads if p.number == num)
         shape = self.shape.currentData()
         w = self.width.value()
-        h = w if shape == "circle" else self.height.value()
+        h = w if shape in {"circle", "square", "hexagon"} else self.height.value()
         drill = self.drill.value()
         layers = ("F.Cu", "B.Cu") if drill > 0 else self.layer_combo.currentData()
         if len(layers) == 2 and drill == 0:

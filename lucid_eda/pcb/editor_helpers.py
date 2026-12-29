@@ -169,6 +169,11 @@ def pad_distance(part, pad, point):
     width, height = pad_size(pad)
     if pad.shape == "circle":
         return max(0., hypot(x, y) - width / 2)
+    if pad.shape == "hexagon":
+        # Exact distance to regular flat-top hexagon of circumradius r = width / 2
+        r = width / 2
+        ax, ay = abs(x), abs(y)
+        return max(0., max(ay - r * 0.8660254, ax * 0.5 + ay * 0.8660254 - r * 0.8660254))
     if pad.shape == "oval":
         radius = min(width, height) / 2
         return max(0., hypot(max(0., abs(x) - max(0., width / 2 - radius)),

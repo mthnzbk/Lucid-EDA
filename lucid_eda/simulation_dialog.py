@@ -303,15 +303,17 @@ class SimulationDialog(QDialog):
         self.frame_time.setText("Test verisinden üretilen görüntü")
 
     def load_avr_hex(self):
-        targets = {f"{readable_path(path)} · {part.ref}": (path, part.ref)
+        from .schematic.mcu_sim_registry import get_mcu_sim_profile, parse_intel_hex
+        targets = {f"{readable_path(path)} · {part.ref}": (path, part.ref, part.kind)
                    for path, sheet in self.selected_network().pages.items() for part in sheet.components.values()
-                   if part.kind == "uno" and self.variant not in part.options.exclusions}
+                   if get_mcu_sim_profile(part.kind, sheet.symbol(part.kind).name) is not None
+                   and self.variant not in part.options.exclusions}
         if not targets:
-            QMessageBox.information(self, "Uno HEX yükle", "Seçili simülasyon kapsamında bir Uno R3 bulunamadı.")
+            QMessageBox.information(self, "HEX yükle", "Seçili simülasyon kapsamında programlanabilir bir çip/kart bulunamadı.")
             return
         name = next(iter(targets))
         if len(targets) > 1:
-            name, ok = QInputDialog.getItem(self, "Uno seç", "Uno R3", list(targets), 0, False)
+            name, ok = QInputDialog.getItem(self, "Çip / Kart seç", "Mikrodenetleyici", list(targets), 0, False)
             if not ok:
                 return
         filename, _ = QFileDialog.getOpenFileName(self, "Intel HEX programı", "", "Intel HEX (*.hex);;Tüm dosyalar (*)")
@@ -319,13 +321,15 @@ class SimulationDialog(QDialog):
             return
         try:
             path = Path(filename)
-            with path.open("rb") as stream:
-                flash = read_hex(stream.read(200_001).decode("ascii"))
+            text = path.read_bytes()[:200_001].decode("ascii", errors="replace")
+            target_path, target_ref, target_kind = targets[name]
+            profile = get_mcu_sim_profile(target_kind)
+            flash = read_hex(text) if (profile and profile.family == "avr") else parse_intel_hex(text)
         except (ValueError, OSError) as error:
             QMessageBox.warning(self, "HEX yüklenemedi", str(error))
             return
-        self.avr_images[targets[name]] = flash
-        self.avr_files[targets[name]] = f"{name} · {path.name}"
+        self.avr_images[(target_path, target_ref)] = flash
+        self.avr_files[(target_path, target_ref)] = f"{name} · {path.name}"
         self.avr_status.setText("\n".join(self.avr_files.values()))
         self.avr_status.show()
 

@@ -16,8 +16,17 @@ class PcbRenderMixin:
         board = self.drag_board or self.board
         outline = QPolygonF([qpoint(point) for point in board_outline(board)])
         edge = QPainterPath()
-        edge.addPolygon(outline)
-        edge.closeSubpath()
+        if board.sub_outlines:
+            for sub in board.sub_outlines:
+                sub_poly = QPolygonF([qpoint(p) for p in sub])
+                edge.addPolygon(sub_poly)
+                edge.closeSubpath()
+            painter.setPen(QPen(QColor("#5d7569"), 0.16, Qt.PenStyle.DashLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawPolygon(outline)
+        else:
+            edge.addPolygon(outline)
+            edge.closeSubpath()
         painter.fillPath(edge, BOARD)
         painter.save()
         painter.setClipPath(edge, Qt.ClipOperation.IntersectClip)
@@ -36,6 +45,21 @@ class PcbRenderMixin:
                     painter.drawPolygon(QPolygonF([qpoint(point) for point in region.points]))
         painter.restore()
         painter.strokePath(edge, QPen(QColor("#a6b6a2"), 0.2))
+        if board.cut_lines:
+            painter.setPen(QPen(QColor("#e8c547"), 0.2, Qt.PenStyle.DashLine))
+            for p1, p2 in board.cut_lines:
+                painter.drawLine(qpoint(p1), qpoint(p2))
+        if getattr(self, "outline_draft", None):
+            painter.setPen(QPen(SELECTED, 0.22, Qt.PenStyle.DashLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            pts = [qpoint(p) for p in self.outline_draft]
+            if self.pointer is not None:
+                pts.append(qpoint(self.snap(self.pointer)))
+            if len(pts) >= 2:
+                painter.drawPolyline(QPolygonF(pts))
+            painter.setBrush(SELECTED)
+            for pt in pts:
+                painter.drawEllipse(pt, 0.35, 0.35)
 
         parts = board.parts
         for part in parts:
@@ -187,11 +211,22 @@ class PcbRenderMixin:
     def draw_footprint(self, painter, part):
         footprint = part.footprint
         selected = self.selection == ("part", part.id) or part.id in getattr(self, "multi_parts", ())
+        silk_layer = "B.SilkS" if footprint.pads and all(p.layers == ("B.Cu",) for p in footprint.pads) else "F.SilkS"
+        vis = getattr(self.editor, "layer_vis", {})
+        if not vis.get(silk_layer, True) and not selected:
+            return
+        silk_pen_color = QColor(SELECTED if selected else SILK)
+        if not selected and silk_layer != self.layer.replace("Cu", "SilkS"):
+            silk_pen_color.setAlpha(105)
         painter.save()
         painter.translate(part.x, part.y)
         painter.rotate(part.rotation)
-        painter.setPen(QPen(SELECTED if selected else SILK, 0.24 if selected else 0.16))
-        painter.setBrush(QColor(19, 32, 29, 95))
+        if not vis.get(silk_layer, True) and selected:
+            painter.setPen(QPen(SELECTED, 0.2, Qt.PenStyle.DashLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+        else:
+            painter.setPen(QPen(silk_pen_color, 0.24 if selected else 0.16))
+            painter.setBrush(QColor(19, 32, 29, 95))
         w, h = footprint.width, footprint.height
         name = footprint.name.casefold()
         if name.startswith("smd elektrolitik"):
@@ -203,15 +238,17 @@ class PcbRenderMixin:
             painter.drawPolygon(poly)
         else:
             painter.drawRect(QRectF(-w / 2, -h / 2, w, h))
-        if name.startswith(("sod-", "sma ", "smb ", "smc ", "diyot", "do-", "smd led", "smd elektrolitik", "smd tantal", "radyal")):
+        if vis.get(silk_layer, True) and name.startswith(("sod-", "sma ", "smb ", "smc ", "diyot", "do-", "smd led", "smd elektrolitik", "smd tantal", "radyal")):
             bar_x = w / 2 - 0.18 if not name.startswith("smd tantal") else -w / 2 + 0.18
-            painter.setPen(QPen(SELECTED if selected else SILK, 0.28))
+            painter.setPen(QPen(silk_pen_color, 0.28))
             painter.drawLine(QPointF(bar_x, -h / 2 + 0.1), QPointF(bar_x, h / 2 - 0.1))
         painter.restore()
+        if not vis.get(silk_layer, True):
+            return
         font = QFont("Segoe UI")
         font.setPointSizeF(1.35)
         painter.setFont(font)
-        painter.setPen(SELECTED if selected else SILK)
+        painter.setPen(silk_pen_color)
         if part.rotation % 180:
             text_y = part.y - footprint.width / 2
         else:
@@ -230,14 +267,22 @@ class PcbRenderMixin:
             color = COPPER[self.layer] if self.layer in self.pad_layers(pad) else QColor(COPPER[pad.layers[0]])
             if self.layer not in self.pad_layers(pad):
                 color.setAlpha(110)
-            painter.setPen(QPen(DRILL, 0.13))
+            pad_selected = self.selection == ("pad", (part.id, pad.number))
+            painter.setPen(QPen(SELECTED if pad_selected else DRILL, 0.22 if pad_selected else 0.13))
             painter.setBrush(color)
             painter.save()
             painter.translate(point)
             painter.rotate(part.rotation + pad.angle)
             rect = QRectF(-width / 2, -height / 2, width, height)
-            if pad.shape == "rect":
+            if pad.shape in {"rect", "square"}:
                 painter.drawRect(rect)
+            elif pad.shape == "hexagon":
+                from math import cos, pi, sin
+                from PySide6.QtGui import QPolygonF
+                rx, ry = width / 2, height / 2
+                painter.drawPolygon(QPolygonF([
+                    QPointF(rx * cos(i * pi / 3), ry * sin(i * pi / 3)) for i in range(6)
+                ]))
             elif pad.shape in {"oval", "roundrect"}:
                 corner = min(width, height) / 2 if pad.shape == "oval" else pad.radius
                 painter.drawRoundedRect(rect, corner, corner, Qt.SizeMode.AbsoluteSize)

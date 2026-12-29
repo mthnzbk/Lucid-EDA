@@ -125,7 +125,7 @@ class PcbPartToolsPanel(QWidget):
         layout.addLayout(fp_row)
 
         self.pad_edit_btn = QPushButton("Pad şekli / kalınlığı düzenle…")
-        self.pad_edit_btn.clicked.connect(lambda: self.editor.edit_selected_pad())
+        self.pad_edit_btn.clicked.connect(lambda: self.editor.edit_selected_pad(None, getattr(self, "_selected_pad_number", None)))
         layout.addWidget(self.pad_edit_btn)
 
         align_row = QHBoxLayout()
@@ -156,8 +156,9 @@ class PcbPartToolsPanel(QWidget):
         layout.addLayout(silk_row)
         self.refresh(None, ())
 
-    def refresh(self, part, multi_ids):
+    def refresh(self, part, multi_ids, selected_pad=None):
         self._current_part = part
+        self._selected_pad_number = selected_pad.number if selected_pad is not None else None
         count = len(multi_ids)
         for btn in self.align_buttons:
             btn.setEnabled(count >= 2)
@@ -170,7 +171,10 @@ class PcbPartToolsPanel(QWidget):
             self.part_label.setText("Kılıf değiştir (Shift+tık: çoklu seçim)")
             self.footprint_combo.clear()
             return
-        self.part_label.setText(f"{part.ref} · {part.footprint.name}" + (f" (+{count - 1})" if count > 1 else ""))
+        if selected_pad is not None:
+            self.part_label.setText(f"Seçili Pad: {part.ref}.{selected_pad.number} ({selected_pad.shape})")
+        else:
+            self.part_label.setText(f"{part.ref} · {part.footprint.name}" + (f" (+{count - 1})" if count > 1 else ""))
         self._populate_combo()
 
     def _populate_combo(self):

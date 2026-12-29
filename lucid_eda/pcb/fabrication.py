@@ -51,6 +51,10 @@ def _aperture(shape, width, height=None, radius=0.):
     width = round(width, 6)
     height = width if height is None else round(height, 6)
     radius = round(radius, 6)
+    if shape == "square":
+        return "rect", width, width, 0.
+    if shape == "hexagon":
+        return "hexagon", width, width, 0.
     if shape == "roundrect" and min(width, height) - 2 * radius <= .000001:
         shape = "oval" if width != height else "circle"
     return shape, width, height, radius if shape == "roundrect" else 0.
@@ -60,6 +64,8 @@ def _aperture_definition(code, aperture):
     shape, width, height, radius = aperture
     if shape == "circle":
         return [f"%ADD{code}C,{width:.6f}*%"]
+    if shape == "hexagon":
+        return [f"%ADD{code}P,{width:.6f}X6*%"]
     if shape in {"rect", "oval"}:
         template = "R" if shape == "rect" else "O"
         return [f"%ADD{code}{template},{width:.6f}X{height:.6f}*%"]
@@ -293,9 +299,12 @@ def fabrication_files(board: Board, *, network: Network | None = None, variant: 
         if paste[layer]:
             paste_name, paste_function = PASTE_FILES[layer]
             files[paste_name] = _gerber_layer(board.height, paste_function, paste[layer], [])
-    outline = board_outline(board)
-    outline = (*outline, outline[0])
-    files["kart-siniri.gko"] = _gerber_layer(board.height, "Profile,NP", [], [(.05, outline)])
+    if board.sub_outlines:
+        outline_strokes = [(.05, (*sub, sub[0])) for sub in board.sub_outlines]
+    else:
+        outline = board_outline(board)
+        outline_strokes = [(.05, (*outline, outline[0]))]
+    files["kart-siniri.gko"] = _gerber_layer(board.height, "Profile,NP", [], outline_strokes)
     if plated_holes:
         files["kaplamali-delik.drl"] = _drills(board.height, plated_holes, True, 2)
     if nonplated_holes:

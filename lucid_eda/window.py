@@ -68,8 +68,12 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         self.tabs.addTab(self.schematic_tab(), "Devre Tasarımı")
         self.tabs.addTab(self.pcb, "Baskı Devre")
         self.tabs.addTab(self.preview3d, "3B Görünüm")
+        self.coord_label = QLabel("")
         self.counts = QLabel()
+        self.statusBar().addPermanentWidget(self.coord_label)
         self.statusBar().addPermanentWidget(self.counts)
+        self.setup_status_toggles()
+        self.view.cursor_moved.connect(self.update_schematic_coords)
         self.setup_workspace_tools()
         self.build_actions()
         self.pcb.board_changed.connect(self.pcb_changed)
@@ -237,6 +241,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         bindings.extend(self.build_workspace_actions(menu, edit_menu))
         pcb_menu = self.menuBar().addMenu("Baskı Devre")
         self.build_pcb_menu(pcb_menu)
+        self.build_top_view_menu()
         help_menu = self.menuBar().addMenu("Yardım")
         help_act = help_menu.addAction("Kılavuz ve Eğitimler", lambda: self.open_help())
         help_act.setShortcut(QKeySequence.StandardKey.HelpContents)
@@ -446,6 +451,7 @@ class MainWindow(QMainWindow, WindowPcbMixin, WindowProjectMixin, WorkspaceTools
         scene.note_requested.connect(self.new_note)
         scene.note_edit_requested.connect(self.edit_note)
         scene.component_open_requested.connect(self.open_component_location)
+        scene.hex_load_requested.connect(self.load_component_hex)
         scene.pcb_probe_requested.connect(self.probe_pcb_pin)
 
     def scene_selection_changed(self):

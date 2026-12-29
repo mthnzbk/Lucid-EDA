@@ -15,10 +15,11 @@ class GpioDrive:
     mode: str
     level: int = 0
     frequency: int = 0
+    vhigh: float = 5.0
 
     def at(self, time, started):
         if self.mode == "INPUT_PULLUP":
-            return 5., 1 / 30_000.
+            return self.vhigh, 1 / 30_000.
         if self.mode == "INPUT":
             return 0., 1e-9
         if self.frequency and 0 < self.level < 255:
@@ -26,7 +27,7 @@ class GpioDrive:
             high = phase < self.level / 255.
         else:
             high = self.level > 0
-        return 5. if high else 0., 1 / 50.
+        return self.vhigh if high else 0., 1 / 50.
 
 
 @dataclass(frozen=True)

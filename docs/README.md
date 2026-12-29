@@ -10,3 +10,4 @@ Bu kılavuz, **Lucid EDA** uygulamasının tüm özelliklerini sıfırdan üreti
 4. [04 — 2 Katmanlı Baskı Devre (PCB) ve 3B Görünüm](04-pcb-ve-3b.md): Kılıf eşleme, şemadan aktarım, manuel/otomatik yol, DRC, Gerber/Excellon üretimi ve 3B inceleme.
 5. [05 — Paketleme ve Windows Kurulumu](05-paketleme-ve-kurulum.md): Nuitka ile derleme (`build_nuitka.py`) ve Inno Setup (`installer.iss`) ile `.lcde` dosya uzantılı kurulum paketi oluşturma.
 6. [06 — Mikrodenetleyici ve PCB Kılıf Kütüphanesi](06-mikrodenetleyici-ve-kilif-kutuphanesi.md): AVR (UPDI/Modern), PIC, ARM, RP2040/RP2350/RP2354 ve ESP32 çip/modül kütüphanesi ile SMD/QFN/TQFP/WROOM PCB kılıfları.
+7. [07 — Yerelleştirme, mm/inç, Panelleme ve Tüm Çip Simülasyonu](07-yerellestirme-panelleme-ve-gelismis-simulasyon.md): İngilizce/Türkçe i18n, mm/inç birimleri, parametrik PCB şekilleri, kare/daire/altıgen padler, V-Scoring/Mouse-Bites/Çoklu Tasarım panelleme ve sağ tık HEX yükleme.
